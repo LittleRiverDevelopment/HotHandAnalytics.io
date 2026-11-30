@@ -76,6 +76,8 @@ export interface LineDiscrepancy {
   isAltLine?: boolean
   /** Pinnacle no-vig price for this selection, when both sides are quoted */
   fairOdds?: number
+  /** Set when a row is part of a multi-sport Line Shop */
+  sportTitle?: string
 }
 
 export interface EVBet {

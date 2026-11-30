@@ -62,6 +62,8 @@ test('batch refresh caches every board sport and skips alt lines', async () => {
   assert.equal(result.sports.length, SPORTS.length)
   assert.deepEqual(seen, SPORTS.map(sport => sport.title))
   assert.equal(result.sports[0].status, 'cached')
+  assert.equal(result.sports[0].events?.length, 1)
+  assert.deepEqual(result.sports[0].scores, [])
   assert.equal(result.sports.filter(sport => sport.status === 'empty').length, SPORTS.length - 1)
   const oddsCalls = requests.filter(url => url.includes('/odds/'))
   const scoreCalls = requests.filter(url => url.includes('/scores/'))

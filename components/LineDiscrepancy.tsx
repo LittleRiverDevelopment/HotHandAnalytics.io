@@ -3,7 +3,7 @@
 import { useState, useMemo, Fragment } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpDown, TrendingUp, AlertCircle, ChevronDown, ChevronUp, Download } from 'lucide-react'
-import { LineDiscrepancy as LineDiscrepancyType, ScoreEvent } from '@/lib/types'
+import { LineDiscrepancy as LineDiscrepancyType, ScoreEvent, SPORTS } from '@/lib/types'
 import { formatOdds } from '@/lib/odds-utils'
 import { format } from 'date-fns'
 import BookOpenLink from './BookOpenLink'
@@ -18,6 +18,14 @@ import { includeMatchup } from '@/lib/show-live-matchups'
 interface Props {
   discrepancies: LineDiscrepancyType[]
   scores?: ScoreEvent[]
+  /** Signed-in viewers can refresh every sport onto this tab. */
+  signedIn?: boolean
+  sportTitle?: string
+  allSports?: boolean
+  onShowThisSport?: () => void
+  onRefreshAllSports?: () => void
+  allSportsProgress?: string | null
+  allSportsNote?: string | null
 }
 
 type SortField = 'spread' | 'confidence' | 'game' | 'market' | 'time' | 'book'
@@ -25,17 +33,33 @@ type SortDirection = 'asc' | 'desc'
 
 const VISIBLE_ROW_CAP = 40
 
-export default function LineDiscrepancyTable({ discrepancies, scores }: Props) {
+export default function LineDiscrepancyTable({
+  discrepancies,
+  scores,
+  signedIn = false,
+  sportTitle = 'This sport',
+  allSports = false,
+  onShowThisSport,
+  onRefreshAllSports,
+  allSportsProgress = null,
+  allSportsNote = null,
+}: Props) {
   const [sortField, setSortField] = useState<SortField>('spread')
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc')
   const [expandedRow, setExpandedRow] = useState<string | null>(null)
   const [filterMarket, setFilterMarket] = useState<string>('all')
   const [bookFilter, setBookFilter] = useState('all')
+  const [sportFilter, setSportFilter] = useState('all')
   const { showLiveMatchups, setShowLiveMatchups } = useShowLiveMatchups()
   const books = useMemo(
     () => bookOptions(discrepancies.map(d => d.bestBook)),
     [discrepancies]
   )
+  const sportChoices = useMemo(() => {
+    const present = new Set(discrepancies.map(row => row.sportTitle).filter((title): title is string => !!title))
+    return SPORTS.map(sport => sport.title).filter(title => present.has(title))
+  }, [discrepancies])
+  const showEveryRow = sportChoices.length > 0
 
   const sortedDiscrepancies = useMemo(() => {
     return [...discrepancies].sort((a, b) => {
@@ -64,6 +88,8 @@ export default function LineDiscrepancyTable({ discrepancies, scores }: Props) {
     })
   }, [discrepancies, sortField, sortDirection])
 
+  const activeSportFilter = sportChoices.some(title => title === sportFilter) ? sportFilter : 'all'
+
   const filteredDiscrepancies = useMemo(() => {
     return sortedDiscrepancies.filter(d => {
       if (!includeMatchup(
@@ -71,12 +97,17 @@ export default function LineDiscrepancyTable({ discrepancies, scores }: Props) {
         d.commenceTime,
         findScoreForGame(scores, d.eventId, d.homeTeam, d.awayTeam, d.commenceTime)
       )) return false
+      if (activeSportFilter !== 'all' && d.sportTitle !== activeSportFilter) return false
       if (bookFilter !== 'all' && d.bestBook !== bookFilter) return false
       if (filterMarket === 'all') return true
       if (filterMarket === 'alt') return !!d.isAltLine
       return d.market.toLowerCase() === filterMarket.toLowerCase()
     })
-  }, [sortedDiscrepancies, filterMarket, bookFilter, showLiveMatchups, scores])
+  }, [sortedDiscrepancies, filterMarket, bookFilter, activeSportFilter, showLiveMatchups, scores])
+
+  const visibleDiscrepancies = showEveryRow
+    ? filteredDiscrepancies
+    : filteredDiscrepancies.slice(0, VISIBLE_ROW_CAP)
   
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -102,19 +133,61 @@ export default function LineDiscrepancyTable({ discrepancies, scores }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2 min-w-0">
-          <TrendingUp className="w-5 h-5 text-green-400 shrink-0" />
-          <h2 className="text-lg font-semibold">Line Shop</h2>
-          <span className="text-sm text-slate-400">
-            {filteredDiscrepancies.length}
-            {filteredDiscrepancies.length > VISIBLE_ROW_CAP && (
-              <span className="text-slate-500"> · top {VISIBLE_ROW_CAP}</span>
+        <div className="flex flex-col gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            <TrendingUp className="w-5 h-5 text-green-400 shrink-0" />
+            <h2 className="text-lg font-semibold">Line Shop</h2>
+            <span className="text-sm text-slate-400">
+              {filteredDiscrepancies.length}
+              {!showEveryRow && filteredDiscrepancies.length > VISIBLE_ROW_CAP && (
+                <span className="text-slate-500"> · top {VISIBLE_ROW_CAP}</span>
+              )}
+            </span>
+            {signedIn && (
+              <div className="flex rounded-lg border border-slate-700 overflow-hidden" role="group" aria-label="Line Shop sports">
+                <button
+                  type="button"
+                  aria-pressed={!allSports}
+                  onClick={onShowThisSport}
+                  className={`min-h-[44px] px-3 py-2 text-sm ${allSports ? 'text-slate-300 hover:bg-slate-800' : 'bg-slate-800 text-slate-100'}`}
+                >
+                  {sportTitle}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={allSports}
+                  onClick={onRefreshAllSports}
+                  disabled={!!allSportsProgress}
+                  className={`min-h-[44px] px-3 py-2 text-sm border-l border-slate-700 disabled:opacity-60 ${allSports ? 'bg-green-500/15 text-green-300' : 'text-slate-300 hover:bg-slate-800'}`}
+                >
+                  {allSportsProgress || 'All sports'}
+                </button>
+              </div>
             )}
-          </span>
+          </div>
+          {signedIn && (
+            <p className="text-xs text-slate-400">
+              All sports refreshes every sport and lists them on this tab. About 5 credits for each sport that has games.
+            </p>
+          )}
+          {allSports && allSportsNote && <p className="text-sm text-green-300" role="status">{allSportsNote}</p>}
         </div>
         
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <LiveMatchupsToggle checked={showLiveMatchups} onChange={setShowLiveMatchups} />
+          {sportChoices.length > 1 && (
+            <select
+              value={activeSportFilter}
+              onChange={event => setSportFilter(event.target.value)}
+              aria-label="Sport"
+              className="flex-1 sm:flex-none min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500"
+            >
+              <option value="all">All sports</option>
+              {sportChoices.map(title => (
+                <option key={title} value={title}>{title}</option>
+              ))}
+            </select>
+          )}
           <BookFilter value={bookFilter} books={books} onChange={setBookFilter} />
           <select
             value={filterMarket}
@@ -144,7 +217,7 @@ export default function LineDiscrepancyTable({ discrepancies, scores }: Props) {
       </div>
 
       <div className="md:hidden space-y-2">
-        {filteredDiscrepancies.slice(0, VISIBLE_ROW_CAP).map(disc => {
+        {visibleDiscrepancies.map(disc => {
           const rowKey = `${disc.eventId}-${disc.market}-${disc.betType}`
           const isExpanded = expandedRow === rowKey
           const sortedBooks = [...disc.allBookOdds].sort((a, b) => b.odds - a.odds)
@@ -165,6 +238,7 @@ export default function LineDiscrepancyTable({ discrepancies, scores }: Props) {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
+                  {disc.sportTitle && <p className="text-[10px] uppercase tracking-wide text-slate-500">{disc.sportTitle}</p>}
                   <p className="font-medium text-sm truncate">{disc.awayTeam} @ {disc.homeTeam}</p>
                   <p className="text-xs text-slate-400 mt-0.5 inline-flex items-center gap-1.5 flex-wrap">
                     <span>{disc.betType}</span>
@@ -229,8 +303,8 @@ export default function LineDiscrepancyTable({ discrepancies, scores }: Props) {
         {filteredDiscrepancies.length === 0 && (
           <div className="card flex flex-col items-center justify-center py-12 text-slate-400">
             <AlertCircle className="w-8 h-8 mb-2" />
-            <p>No line discrepancies found</p>
-            <p className="text-sm text-slate-500">Check back closer to game time</p>
+            <p>{allSportsProgress ? allSportsProgress : 'No line discrepancies found'}</p>
+            {!allSportsProgress && <p className="text-sm text-slate-500">Check back closer to game time</p>}
           </div>
         )}
       </div>
@@ -305,7 +379,7 @@ export default function LineDiscrepancyTable({ discrepancies, scores }: Props) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800">
-                {filteredDiscrepancies.slice(0, VISIBLE_ROW_CAP).map(disc => {
+                {visibleDiscrepancies.map(disc => {
                   const rowKey = `${disc.eventId}-${disc.market}-${disc.betType}`
                   const isExpanded = expandedRow === rowKey
                   const sortedBooks = [...disc.allBookOdds].sort((a, b) => b.odds - a.odds)
@@ -324,6 +398,7 @@ export default function LineDiscrepancyTable({ discrepancies, scores }: Props) {
                             {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                           </span>
                           <div className="flex flex-col min-w-0 gap-1">
+                            {disc.sportTitle && <span className="text-[10px] uppercase tracking-wide text-slate-500">{disc.sportTitle}</span>}
                             <span className="font-medium text-sm">{disc.awayTeam}</span>
                             <span className="text-slate-400 text-sm">@ {disc.homeTeam}</span>
                             <LiveScoreBadge
@@ -466,8 +541,8 @@ export default function LineDiscrepancyTable({ discrepancies, scores }: Props) {
         {filteredDiscrepancies.length === 0 && (
           <div className="flex flex-col items-center justify-center py-12 text-slate-400">
             <AlertCircle className="w-8 h-8 mb-2" />
-            <p>No line discrepancies found</p>
-            <p className="text-sm text-slate-500">Check back closer to game time</p>
+            <p>{allSportsProgress ? allSportsProgress : 'No line discrepancies found'}</p>
+            {!allSportsProgress && <p className="text-sm text-slate-500">Check back closer to game time</p>}
           </div>
         )}
       </div>

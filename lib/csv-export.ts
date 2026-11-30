@@ -26,7 +26,9 @@ export function downloadCsv(filename: string, rows: (string | number)[][]) {
 }
 
 export function lineDiscrepanciesToCsvRows(rows: LineDiscrepancy[]): (string | number)[][] {
+  const includeSport = rows.some(row => row.sportTitle)
   const header = [
+    ...(includeSport ? ['Sport'] : []),
     'Away',
     'Home',
     'Market',
@@ -43,6 +45,7 @@ export function lineDiscrepanciesToCsvRows(rows: LineDiscrepancy[]): (string | n
     'CommenceTime',
   ]
   const body = rows.map(d => [
+    ...(includeSport ? [d.sportTitle ?? ''] : []),
     d.awayTeam,
     d.homeTeam,
     d.market,

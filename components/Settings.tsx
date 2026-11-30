@@ -10,9 +10,6 @@ interface SettingsProps {
   isOpen: boolean
   onClose: () => void
   onRefresh: () => Promise<void>
-  onRefreshAll: () => Promise<void>
-  batchProgress: string | null
-  batchNote: string | null
   isRefreshing: boolean
   refreshError: string | null
   /** Signed-in account already granted admin in Supabase. Skips the shared password. */
@@ -28,9 +25,6 @@ export default function Settings({
   isOpen,
   onClose,
   onRefresh,
-  onRefreshAll,
-  batchProgress,
-  batchNote,
   isRefreshing,
   refreshError,
   accountAdmin = false,
@@ -309,19 +303,10 @@ export default function Settings({
                     <button type="button" onClick={handleRefresh}
                       disabled={dirty || confirmReset || isRefreshing || !hasActiveKey || !listOddsApiKeys().length}
                       className={`${secondaryClass} w-full flex items-center justify-center gap-2`}>
-                      <RefreshCw className={`w-4 h-4 ${isRefreshing && !batchProgress ? 'animate-spin' : ''}`} />
-                      {isRefreshing && !batchProgress ? 'Refreshing odds…' : 'Refresh odds'}
+                      <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                      {isRefreshing ? 'Refreshing odds…' : 'Refresh odds'}
                     </button>
-                    <button type="button" onClick={() => { setRefreshAttempted(true); setMessage(''); void onRefreshAll() }}
-                      disabled={dirty || confirmReset || isRefreshing || !hasActiveKey || !listOddsApiKeys().length}
-                      className={`${secondaryClass} w-full flex items-center justify-center gap-2`}>
-                      <RefreshCw className={`w-4 h-4 ${batchProgress ? 'animate-spin' : ''}`} />
-                      {batchProgress ? batchProgress : 'Refresh all sports'}
-                    </button>
-                    <p className="text-xs text-slate-400">
-                      Refresh odds pulls the sport selected in the header. Refresh all sports caches every sport on that menu, about 5 credits for each sport that has games. Open any of them from the header afterward. Alt lines stay on the single-sport refresh.
-                    </p>
-                    {batchNote && <p className="text-sm text-green-300" role="status">{batchNote}</p>}
+                    <p className="text-xs text-slate-400">Explicit refresh may use API credits. Results and freshness appear on the board.</p>
                     {!hasActiveKey && <p className="text-xs text-amber-300">No key configured. Save an override to request odds.</p>}
                     {refreshAttempted && refreshError && <p className="text-sm text-red-300" role="alert">{refreshError}</p>}
                     <button type="button" onClick={handleLock} className={`${secondaryClass} w-full`}>Lock admin</button>

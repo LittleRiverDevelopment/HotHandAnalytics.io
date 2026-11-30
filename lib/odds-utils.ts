@@ -572,6 +572,15 @@ export function findLineDiscrepancies(events: OddsEvent[]): LineDiscrepancy[] {
   return discrepancies.sort((a, b) => b.spread - a.spread)
 }
 
+/** Line Shop rows for several sports, each tagged with the board's sport name. */
+export function lineShopRowsForSports(
+  groups: { title: string; events: OddsEvent[] }[]
+): LineDiscrepancy[] {
+  return groups.flatMap(group =>
+    findLineDiscrepancies(group.events).map(row => ({ ...row, sportTitle: group.title }))
+  )
+}
+
 export function findEVBets(events: OddsEvent[], minEV: number = 0.02): EVBet[] {
   const evBets: EVBet[] = []
 
