@@ -1,4 +1,4 @@
-import { OddsEvent, ODDS_API_BOOKMAKERS, ScoreEvent, SportKey } from './types'
+import { OddsEvent, ODDS_API_BOOKMAKERS, ScoreEvent, SPORTS, SportKey } from './types'
 import { pruneDistantAltOutcomes, rankEventsForAltFetch } from './odds-utils'
 import { withExchangeTakerPrices, withExchangeTakerPricesList } from './exchange-fees'
 import { isAdminUnlocked, readKeyOverrides } from './admin-settings'
@@ -448,6 +448,85 @@ export async function fetchScoresClient(
   } catch (error) {
     return { data: null, error: 'Network request failed. Check your connection and try again.' }
   }
+}
+
+const BATCH_STOP_ERRORS = new Set([
+  'API rate limit exceeded',
+  'Invalid API key',
+  'Odds are unavailable right now.',
+])
+
+export interface BoardSportRefresh {
+  key: SportKey
+  title: string
+  status: 'cached' | 'empty' | 'failed'
+  error?: string
+}
+
+export interface BoardRefreshResult {
+  sports: BoardSportRefresh[]
+  stoppedEarly: boolean
+  stopReason?: string
+  remainingRequests?: number
+}
+
+/**
+ * Pull featured odds and scores for every sport on the board, one sport at a time.
+ * Each sport is written to the same cache a single refresh uses, so the header menu
+ * can open it without another odds request. Alt lines are left to the single-sport refresh.
+ */
+export async function refreshAllBoardSports(
+  onSport?: (title: string, index: number, total: number) => void,
+  shouldStop?: () => boolean
+): Promise<BoardRefreshResult> {
+  const sports: BoardSportRefresh[] = []
+  let remainingRequests: number | undefined
+  const total = SPORTS.length
+
+  for (let i = 0; i < SPORTS.length; i++) {
+    if (shouldStop?.()) {
+      return { sports, stoppedEarly: true, stopReason: 'Refresh cancelled.', remainingRequests }
+    }
+    const sport = SPORTS[i]
+    onSport?.(sport.title, i + 1, total)
+
+    const odds = await fetchOddsClient(sport.key, ['h2h', 'spreads', 'totals'], true)
+    if (odds.remainingRequests !== undefined) remainingRequests = odds.remainingRequests
+    if (odds.error && BATCH_STOP_ERRORS.has(odds.error)) {
+      sports.push({ key: sport.key, title: sport.title, status: 'failed', error: odds.error })
+      return { sports, stoppedEarly: true, stopReason: odds.error, remainingRequests }
+    }
+    if (odds.error || !odds.data) {
+      sports.push({ key: sport.key, title: sport.title, status: 'failed', error: odds.error || 'No odds returned' })
+      if (remainingRequests === 0) {
+        return { sports, stoppedEarly: true, stopReason: 'API rate limit exceeded', remainingRequests }
+      }
+      continue
+    }
+
+    const scores = await fetchScoresClient(sport.key, true)
+    if (scores.remainingRequests !== undefined) remainingRequests = scores.remainingRequests
+    if (scores.error && BATCH_STOP_ERRORS.has(scores.error)) {
+      sports.push({
+        key: sport.key,
+        title: sport.title,
+        status: odds.data.length > 0 ? 'cached' : 'empty',
+        error: scores.error,
+      })
+      return { sports, stoppedEarly: true, stopReason: scores.error, remainingRequests }
+    }
+
+    sports.push({
+      key: sport.key,
+      title: sport.title,
+      status: odds.data.length > 0 ? 'cached' : 'empty',
+    })
+    if (remainingRequests === 0) {
+      return { sports, stoppedEarly: true, stopReason: 'API rate limit exceeded', remainingRequests }
+    }
+  }
+
+  return { sports, stoppedEarly: false, remainingRequests }
 }
 
 export async function fetchSports(): Promise<ApiResponse<{ key: string; title: string; active: boolean }[]>> {
