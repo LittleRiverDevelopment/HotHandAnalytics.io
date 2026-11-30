@@ -4,7 +4,8 @@ import { useState, useMemo, Fragment } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpDown, TrendingUp, AlertCircle, ChevronDown, ChevronUp, Download } from 'lucide-react'
 import { LineDiscrepancy as LineDiscrepancyType, ScoreEvent, SPORTS } from '@/lib/types'
-import { formatOdds } from '@/lib/odds-utils'
+import { LINE_SHOP_ODDS_CEILING, LINE_SHOP_ODDS_FLOOR, bestOddsInSliderRange, formatOdds } from '@/lib/odds-utils'
+import OddsRangeSlider from './OddsRangeSlider'
 import { format } from 'date-fns'
 import BookOpenLink from './BookOpenLink'
 import LiveScoreBadge, { findScoreForGame, isLiveGame, StartTime } from './LiveScore'
@@ -50,6 +51,8 @@ export default function LineDiscrepancyTable({
   const [filterMarket, setFilterMarket] = useState<string>('all')
   const [bookFilter, setBookFilter] = useState('all')
   const [sportFilter, setSportFilter] = useState('all')
+  const [oddsMin, setOddsMin] = useState(LINE_SHOP_ODDS_FLOOR)
+  const [oddsMax, setOddsMax] = useState(LINE_SHOP_ODDS_CEILING)
   const { showLiveMatchups, setShowLiveMatchups } = useShowLiveMatchups()
   const books = useMemo(
     () => bookOptions(discrepancies.map(d => d.bestBook)),
@@ -99,11 +102,12 @@ export default function LineDiscrepancyTable({
       )) return false
       if (activeSportFilter !== 'all' && d.sportTitle !== activeSportFilter) return false
       if (bookFilter !== 'all' && d.bestBook !== bookFilter) return false
+      if (!bestOddsInSliderRange(d.bestOdds, oddsMin, oddsMax)) return false
       if (filterMarket === 'all') return true
       if (filterMarket === 'alt') return !!d.isAltLine
       return d.market.toLowerCase() === filterMarket.toLowerCase()
     })
-  }, [sortedDiscrepancies, filterMarket, bookFilter, activeSportFilter, showLiveMatchups, scores])
+  }, [sortedDiscrepancies, filterMarket, bookFilter, activeSportFilter, oddsMin, oddsMax, showLiveMatchups, scores])
 
   const visibleDiscrepancies = showEveryRow
     ? filteredDiscrepancies
@@ -215,6 +219,15 @@ export default function LineDiscrepancyTable({
           </button>
         </div>
       </div>
+
+      <OddsRangeSlider
+        minimum={oddsMin}
+        maximum={oddsMax}
+        onChange={(minimum, maximum) => {
+          setOddsMin(minimum)
+          setOddsMax(maximum)
+        }}
+      />
 
       <div className="md:hidden space-y-2">
         {visibleDiscrepancies.map(disc => {
