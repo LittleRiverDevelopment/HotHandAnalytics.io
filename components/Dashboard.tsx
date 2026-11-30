@@ -37,7 +37,7 @@ import ExchangeDeltaBoard from './ExchangeDelta'
 import MobileBottomNav from './MobileBottomNav'
 import LiveScoreBadge, { findScoreForGame } from './LiveScore'
 import { OddsEvent, ScoreEvent, LineDiscrepancy, EVBet, ArbitrageOpportunity, PlayerProp, SPORTS, SportKey } from '@/lib/types'
-import { findLineDiscrepancies, findEVBets, findArbitrageOpportunities, stripAltMarkets, filterUpcomingOrLiveEvents } from '@/lib/odds-utils'
+import { findLineDiscrepancies, findEVBets, findArbitrageOpportunities, stripAltMarkets, filterUpcomingOrLiveEvents, lineShopRowsForSports } from '@/lib/odds-utils'
 import { MOCK_EVENTS } from '@/lib/mock-data'
 import { withExchangeTakerPricesList } from '@/lib/exchange-fees'
 import { PLAYER_GAMELOG_PLAYERS } from '@/lib/player-gamelogs'
@@ -201,11 +201,16 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const closeSettings = useCallback(() => setShowSettings(false), [])
-  const { isAdmin } = useAuthSession()
+  const { user, ready, isAdmin } = useAuthSession()
+  const signedIn = ready && !!user
   const [cacheAge, setCacheAge] = useState<number | null>(null)
   const [includeAltLines, setIncludeAltLinesState] = useState(() => getIncludeAltLines())
   const [batchProgress, setBatchProgress] = useState<string | null>(null)
   const [batchNote, setBatchNote] = useState<string | null>(null)
+  const [shopScope, setShopScope] = useState<'sport' | 'all'>('sport')
+  const [allShopRows, setAllShopRows] = useState<LineDiscrepancy[]>([])
+  const [allShopScores, setAllShopScores] = useState<ScoreEvent[]>([])
+  const shopBatchRef = useRef(0)
   const [altGames, setAltGames] = useState(0)
   const [altLoading, setAltLoading] = useState(false)
   const loadGenRef = useRef(0)
@@ -380,28 +385,53 @@ export default function Dashboard() {
     }
   }, [selectedSport, loadData])
 
-  const refreshAllSports = useCallback(async () => {
-    const loadId = ++loadGenRef.current
-    setIsLoading(true)
-    setError(null)
+  useEffect(() => {
+    if (ready && !user) {
+      shopBatchRef.current += 1
+      setShopScope('sport')
+      setBatchProgress(null)
+    }
+  }, [ready, user])
+
+  const showThisSportOnShop = useCallback(() => {
+    shopBatchRef.current += 1
+    setBatchProgress(null)
+    setShopScope('sport')
+  }, [])
+
+  const refreshLineShopAll = useCallback(async () => {
+    if (!signedIn) return
+    const batchId = ++shopBatchRef.current
+    setShopScope('all')
     setBatchNote(null)
+    setError(null)
     const result = await refreshAllBoardSports(
       (title, index, total) => setBatchProgress(`${title} · ${index} of ${total}`),
-      () => loadId !== loadGenRef.current
+      () => batchId !== shopBatchRef.current
     )
+    if (batchId !== shopBatchRef.current) return
     setBatchProgress(null)
-    if (loadId !== loadGenRef.current) return
+    const rows = lineShopRowsForSports(
+      result.sports
+        .filter(sport => sport.events && sport.events.length > 0)
+        .map(sport => ({
+          title: sport.title,
+          events: filterUpcomingOrLiveEvents(sport.events || [], sport.scores || []),
+        }))
+    )
+    setAllShopRows(rows)
+    setAllShopScores(result.sports.flatMap(sport => sport.scores || []))
     const cached = result.sports.filter(sport => sport.status === 'cached').length
     const empty = result.sports.filter(sport => sport.status === 'empty').length
     const failed = result.sports.filter(sport => sport.status === 'failed').length
-    const parts = [`Cached ${cached} sport${cached === 1 ? '' : 's'}`]
+    const parts = [`${rows.length} line${rows.length === 1 ? '' : 's'} across ${cached} sport${cached === 1 ? '' : 's'}`]
     if (empty > 0) parts.push(`${empty} with no games`)
     if (failed > 0) parts.push(`${failed} failed`)
-    const summary = `${parts.join(', ')}. Choose a sport in the header to open it.`
+    const summary = parts.join(', ') + '.'
     setBatchNote(result.stopReason ? `${result.stopReason}. ${summary}` : summary)
     if (result.remainingRequests !== undefined) setRemainingRequests(result.remainingRequests)
-    await loadData(false)
-  }, [loadData])
+    if (hasCachedData(selectedSport)) await loadData(false)
+  }, [loadData, selectedSport, signedIn])
 
   const tabs = [
     { id: 'ev', label: 'Positive EV Finder', icon: Calculator },
@@ -713,8 +743,18 @@ export default function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
             >
-              {freshness}
-              <LineDiscrepancyTable discrepancies={discrepancies} scores={scores} />
+              {shopScope === 'sport' && freshness}
+              <LineDiscrepancyTable
+                discrepancies={shopScope === 'all' ? allShopRows : discrepancies}
+                scores={shopScope === 'all' ? allShopScores : scores}
+                signedIn={signedIn}
+                sportTitle={sportTitle}
+                allSports={shopScope === 'all'}
+                onShowThisSport={showThisSportOnShop}
+                onRefreshAllSports={refreshLineShopAll}
+                allSportsProgress={batchProgress}
+                allSportsNote={batchNote}
+              />
             </motion.div>
           )}
 
@@ -849,9 +889,6 @@ export default function Dashboard() {
         isOpen={showSettings && isAdmin}
         onClose={closeSettings}
         onRefresh={() => loadData(true)}
-        onRefreshAll={refreshAllSports}
-        batchProgress={batchProgress}
-        batchNote={batchNote}
         isRefreshing={isLoading || altLoading}
         refreshError={error}
         accountAdmin={isAdmin}

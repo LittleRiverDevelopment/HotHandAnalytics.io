@@ -8,6 +8,7 @@ import {
   findArbitrageOpportunities,
   findEVBets,
   findLineDiscrepancies,
+  lineShopRowsForSports,
   gameDisplayStatus,
   isUpcomingOrLive,
   parseOddsTimestamp,
@@ -49,6 +50,46 @@ test('findLineDiscrepancies shops Over 220.5 across books as an alt total', () =
   assert.ok(row.spread >= 5)
   assert.equal(typeof row.fairOdds, 'number')
   assert.ok(row.allBookOdds.some(book => book.book === 'Pinnacle'))
+})
+
+test('line shop rows from several sports keep each sport name', () => {
+  const game = (id: string, home: string, away: string): OddsEvent => ({
+    id,
+    sport_key: 'basketball_nba',
+    sport_title: 'Basketball',
+    commence_time: '2026-12-01T00:00:00Z',
+    home_team: home,
+    away_team: away,
+    bookmakers: [
+      {
+        key: 'draftkings',
+        title: 'DraftKings',
+        last_update: '2026-12-01T00:00:00Z',
+        markets: [{
+          key: 'h2h',
+          last_update: '2026-12-01T00:00:00Z',
+          outcomes: [{ name: home, price: -110 }, { name: away, price: -110 }],
+        }],
+      },
+      {
+        key: 'fanduel',
+        title: 'FanDuel',
+        last_update: '2026-12-01T00:00:00Z',
+        markets: [{
+          key: 'h2h',
+          last_update: '2026-12-01T00:00:00Z',
+          outcomes: [{ name: home, price: -140 }, { name: away, price: 120 }],
+        }],
+      },
+    ],
+  })
+  const rows = lineShopRowsForSports([
+    { title: 'NBA', events: [game('nba-1', 'Celtics', 'Knicks')] },
+    { title: 'NHL', events: [game('nhl-1', 'Bruins', 'Rangers')] },
+  ])
+  assert.ok(rows.some(row => row.sportTitle === 'NBA' && row.homeTeam === 'Celtics'))
+  assert.ok(rows.some(row => row.sportTitle === 'NHL' && row.homeTeam === 'Bruins'))
+  assert.equal(rows.every(row => row.sportTitle === 'NBA' || row.sportTitle === 'NHL'), true)
 })
 
 test('findLineDiscrepancies ranks Pinnacle with the other shopped books', () => {

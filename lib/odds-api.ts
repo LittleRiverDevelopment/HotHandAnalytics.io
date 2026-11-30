@@ -461,6 +461,8 @@ export interface BoardSportRefresh {
   title: string
   status: 'cached' | 'empty' | 'failed'
   error?: string
+  events?: OddsEvent[]
+  scores?: ScoreEvent[]
 }
 
 export interface BoardRefreshResult {
@@ -472,8 +474,8 @@ export interface BoardRefreshResult {
 
 /**
  * Pull featured odds and scores for every sport on the board, one sport at a time.
- * Each sport is written to the same cache a single refresh uses, so the header menu
- * can open it without another odds request. Alt lines are left to the single-sport refresh.
+ * Each sport is written to the same cache a single refresh uses. Returned events feed
+ * the Line Shop all-sports list. Alt lines stay on the single-sport refresh.
  */
 export async function refreshAllBoardSports(
   onSport?: (title: string, index: number, total: number) => void,
@@ -512,6 +514,8 @@ export async function refreshAllBoardSports(
         title: sport.title,
         status: odds.data.length > 0 ? 'cached' : 'empty',
         error: scores.error,
+        events: odds.data,
+        ...(scores.data ? { scores: scores.data } : {}),
       })
       return { sports, stoppedEarly: true, stopReason: scores.error, remainingRequests }
     }
@@ -520,6 +524,8 @@ export async function refreshAllBoardSports(
       key: sport.key,
       title: sport.title,
       status: odds.data.length > 0 ? 'cached' : 'empty',
+      events: odds.data,
+      ...(scores.data ? { scores: scores.data } : {}),
     })
     if (remainingRequests === 0) {
       return { sports, stoppedEarly: true, stopReason: 'API rate limit exceeded', remainingRequests }
