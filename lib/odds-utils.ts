@@ -475,6 +475,37 @@ export function formatOdds(american: number): string {
   return american > 0 ? `+${american}` : `${american}`
 }
 
+/** Open ends of the Line Shop best-odds slider. A thumb parked here does not filter that side. */
+export const LINE_SHOP_ODDS_FLOOR = -500
+export const LINE_SHOP_ODDS_CEILING = 500
+
+/** Best price passes the slider. Thumbs at the floor or ceiling leave that side open, so prices beyond the track still show. */
+export function bestOddsInSliderRange(
+  odds: number,
+  minimum: number,
+  maximum: number,
+  floor = LINE_SHOP_ODDS_FLOOR,
+  ceiling = LINE_SHOP_ODDS_CEILING
+): boolean {
+  if (minimum > floor && odds < minimum) return false
+  if (maximum < ceiling && odds > maximum) return false
+  return true
+}
+
+export function oddsSliderLabel(
+  minimum: number,
+  maximum: number,
+  floor = LINE_SHOP_ODDS_FLOOR,
+  ceiling = LINE_SHOP_ODDS_CEILING
+): string {
+  const openLow = minimum <= floor
+  const openHigh = maximum >= ceiling
+  if (openLow && openHigh) return 'Any best odds'
+  if (openLow) return `Best odds ${formatOdds(maximum)} or shorter`
+  if (openHigh) return `Best odds ${formatOdds(minimum)} or better`
+  return `Best odds ${formatOdds(minimum)} to ${formatOdds(maximum)}`
+}
+
 function isColoradoBook(bookKey: string): boolean {
   return COLORADO_BOOK_KEYS.includes(bookKey.toLowerCase())
 }

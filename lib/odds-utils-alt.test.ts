@@ -7,7 +7,9 @@ import {
   filterUpcomingOrLiveEvents,
   findArbitrageOpportunities,
   findEVBets,
+  bestOddsInSliderRange,
   findLineDiscrepancies,
+  oddsSliderLabel,
   lineShopRowsForSports,
   gameDisplayStatus,
   isUpcomingOrLive,
@@ -50,6 +52,20 @@ test('findLineDiscrepancies shops Over 220.5 across books as an alt total', () =
   assert.ok(row.spread >= 5)
   assert.equal(typeof row.fairOdds, 'number')
   assert.ok(row.allBookOdds.some(book => book.book === 'Pinnacle'))
+})
+
+test('best-odds slider leaves the ends open and filters the middle', () => {
+  assert.equal(bestOddsInSliderRange(-800, -500, 500), true)
+  assert.equal(bestOddsInSliderRange(900, -500, 500), true)
+  assert.equal(bestOddsInSliderRange(-200, -150, 500), false)
+  assert.equal(bestOddsInSliderRange(-150, -150, 500), true)
+  assert.equal(bestOddsInSliderRange(130, -150, 500), true)
+  assert.equal(bestOddsInSliderRange(250, -500, 200), false)
+  assert.equal(bestOddsInSliderRange(180, -150, 200), true)
+  assert.equal(oddsSliderLabel(-500, 500), 'Any best odds')
+  assert.equal(oddsSliderLabel(-150, 500), 'Best odds -150 or better')
+  assert.equal(oddsSliderLabel(-500, 200), 'Best odds +200 or shorter')
+  assert.equal(oddsSliderLabel(-150, 200), 'Best odds -150 to +200')
 })
 
 test('line shop rows from several sports keep each sport name', () => {
