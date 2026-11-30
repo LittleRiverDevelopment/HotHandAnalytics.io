@@ -80,6 +80,9 @@ interface DataFreshnessStripProps {
   isLoading: boolean
   onRefresh: () => void
   sport: string
+  /** Replaces the live/cached/demo source while a multi-sport refresh is running or waiting. */
+  sourceLabel?: string | null
+  hideAltLines?: boolean
   includeAltLines: boolean
   onToggleAltLines: (on: boolean) => void
   altGames: number
@@ -95,6 +98,8 @@ function DataFreshnessStrip({
   isLoading,
   onRefresh,
   sport,
+  sourceLabel = null,
+  hideAltLines = false,
   includeAltLines,
   onToggleAltLines,
   altGames,
@@ -115,7 +120,7 @@ function DataFreshnessStrip({
             )}
             <span className="font-medium text-slate-200">{sport}</span>
             <span className="text-slate-500">·</span>
-            <span className="text-slate-400">{source}</span>
+            <span className="text-slate-400">{sourceLabel || source}</span>
           </div>
           <div className="hidden sm:flex items-center gap-1.5 text-slate-400">
             <Database className="w-3.5 h-3.5 shrink-0 text-slate-500" />
@@ -145,7 +150,7 @@ function DataFreshnessStrip({
           )}
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          <label
+          {!hideAltLines && <label
             className="flex items-center gap-2 min-h-[44px] sm:min-h-0 text-sm text-slate-300 cursor-pointer select-none"
             title={`Fetches alt spreads/totals for the ${ALT_EVENT_CAP} games with the highest main-line +EV. Extra Odds API credits (one call per game).`}
           >
@@ -167,7 +172,7 @@ function DataFreshnessStrip({
                     : 'on'}
               </span>
             )}
-          </label>
+          </label>}
           <button
             type="button"
             onClick={onRefresh}
@@ -210,6 +215,7 @@ export default function Dashboard() {
   const [shopScope, setShopScope] = useState<'sport' | 'all'>('sport')
   const [allShopRows, setAllShopRows] = useState<LineDiscrepancy[]>([])
   const [allShopScores, setAllShopScores] = useState<ScoreEvent[]>([])
+  const [allShopPulled, setAllShopPulled] = useState(false)
   const shopBatchRef = useRef(0)
   const [altGames, setAltGames] = useState(0)
   const [altLoading, setAltLoading] = useState(false)
@@ -399,10 +405,14 @@ export default function Dashboard() {
     setShopScope('sport')
   }, [])
 
+  const showAllSportsOnShop = useCallback(() => {
+    setShopScope('all')
+  }, [])
+
   const refreshLineShopAll = useCallback(async () => {
     if (!signedIn) return
     const batchId = ++shopBatchRef.current
-    setShopScope('all')
+    setBatchProgress('Refreshing…')
     setBatchNote(null)
     setError(null)
     const result = await refreshAllBoardSports(
@@ -429,6 +439,8 @@ export default function Dashboard() {
     if (failed > 0) parts.push(`${failed} failed`)
     const summary = parts.join(', ') + '.'
     setBatchNote(result.stopReason ? `${result.stopReason}. ${summary}` : summary)
+    setAllShopPulled(true)
+    setLastUpdated(new Date())
     if (result.remainingRequests !== undefined) setRemainingRequests(result.remainingRequests)
     if (hasCachedData(selectedSport)) await loadData(false)
   }, [loadData, selectedSport, signedIn])
@@ -458,6 +470,24 @@ export default function Dashboard() {
       isLoading={isLoading}
       onRefresh={() => loadData(true)}
       sport={sportTitle}
+      includeAltLines={includeAltLines}
+      onToggleAltLines={handleToggleAltLines}
+      altGames={altGames}
+      altLoading={altLoading}
+      remainingRequests={remainingRequests}
+    />
+  )
+  const allSportsFreshness = (
+    <DataFreshnessStrip
+      isLive={allShopPulled && allShopRows.length > 0}
+      isCached={false}
+      cacheAge={null}
+      lastUpdated={lastUpdated}
+      isLoading={!!batchProgress}
+      onRefresh={() => { void refreshLineShopAll() }}
+      sport="All sports"
+      sourceLabel={batchProgress ?? (allShopPulled ? null : 'Hit Refresh to load every sport')}
+      hideAltLines
       includeAltLines={includeAltLines}
       onToggleAltLines={handleToggleAltLines}
       altGames={altGames}
@@ -743,15 +773,16 @@ export default function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
             >
-              {shopScope === 'sport' && freshness}
+              {shopScope === 'all' ? allSportsFreshness : freshness}
               <LineDiscrepancyTable
                 discrepancies={shopScope === 'all' ? allShopRows : discrepancies}
                 scores={shopScope === 'all' ? allShopScores : scores}
                 signedIn={signedIn}
                 sportTitle={sportTitle}
                 allSports={shopScope === 'all'}
+                allSportsReady={allShopPulled}
                 onShowThisSport={showThisSportOnShop}
-                onRefreshAllSports={refreshLineShopAll}
+                onShowAllSports={showAllSportsOnShop}
                 allSportsProgress={batchProgress}
                 allSportsNote={batchNote}
               />

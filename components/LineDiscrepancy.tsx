@@ -23,8 +23,10 @@ interface Props {
   signedIn?: boolean
   sportTitle?: string
   allSports?: boolean
+  /** True after Refresh has run for the all-sports view. */
+  allSportsReady?: boolean
   onShowThisSport?: () => void
-  onRefreshAllSports?: () => void
+  onShowAllSports?: () => void
   allSportsProgress?: string | null
   allSportsNote?: string | null
 }
@@ -40,8 +42,9 @@ export default function LineDiscrepancyTable({
   signedIn = false,
   sportTitle = 'This sport',
   allSports = false,
+  allSportsReady = false,
   onShowThisSport,
-  onRefreshAllSports,
+  onShowAllSports,
   allSportsProgress = null,
   allSportsNote = null,
 }: Props) {
@@ -160,18 +163,17 @@ export default function LineDiscrepancyTable({
                 <button
                   type="button"
                   aria-pressed={allSports}
-                  onClick={onRefreshAllSports}
-                  disabled={!!allSportsProgress}
-                  className={`min-h-[44px] px-3 py-2 text-sm border-l border-slate-700 disabled:opacity-60 ${allSports ? 'bg-green-500/15 text-green-300' : 'text-slate-300 hover:bg-slate-800'}`}
+                  onClick={onShowAllSports}
+                  className={`min-h-[44px] px-3 py-2 text-sm border-l border-slate-700 ${allSports ? 'bg-green-500/15 text-green-300' : 'text-slate-300 hover:bg-slate-800'}`}
                 >
-                  {allSportsProgress || 'All sports'}
+                  All sports
                 </button>
               </div>
             )}
           </div>
-          {signedIn && (
+          {signedIn && allSports && (
             <p className="text-xs text-slate-400">
-              All sports refreshes every sport and lists them on this tab. About 5 credits for each sport that has games.
+              Hit Refresh to pull every sport onto this tab. About 5 credits for each sport that has games.
             </p>
           )}
           {allSports && allSportsNote && <p className="text-sm text-green-300" role="status">{allSportsNote}</p>}
@@ -316,8 +318,8 @@ export default function LineDiscrepancyTable({
         {filteredDiscrepancies.length === 0 && (
           <div className="card flex flex-col items-center justify-center py-12 text-slate-400">
             <AlertCircle className="w-8 h-8 mb-2" />
-            <p>{allSportsProgress ? allSportsProgress : 'No line discrepancies found'}</p>
-            {!allSportsProgress && <p className="text-sm text-slate-500">Check back closer to game time</p>}
+            <p>{allSportsProgress ? allSportsProgress : allSports && !allSportsReady ? 'Hit Refresh to load every sport.' : 'No line discrepancies found'}</p>
+            {!allSportsProgress && (allSportsReady || !allSports) && <p className="text-sm text-slate-500">Check back closer to game time</p>}
           </div>
         )}
       </div>
@@ -554,8 +556,8 @@ export default function LineDiscrepancyTable({
         {filteredDiscrepancies.length === 0 && (
           <div className="flex flex-col items-center justify-center py-12 text-slate-400">
             <AlertCircle className="w-8 h-8 mb-2" />
-            <p>{allSportsProgress ? allSportsProgress : 'No line discrepancies found'}</p>
-            {!allSportsProgress && <p className="text-sm text-slate-500">Check back closer to game time</p>}
+            <p>{allSportsProgress ? allSportsProgress : allSports && !allSportsReady ? 'Hit Refresh to load every sport.' : 'No line discrepancies found'}</p>
+            {!allSportsProgress && (allSportsReady || !allSports) && <p className="text-sm text-slate-500">Check back closer to game time</p>}
           </div>
         )}
       </div>
