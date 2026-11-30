@@ -44,6 +44,7 @@ import { PLAYER_GAMELOG_PLAYERS } from '@/lib/player-gamelogs'
 import {
   fetchOddsClient,
   fetchScoresClient,
+  refreshAllBoardSports,
   getCacheAge,
   hasCachedData,
   peekCachedOdds,
@@ -203,6 +204,8 @@ export default function Dashboard() {
   const { isAdmin } = useAuthSession()
   const [cacheAge, setCacheAge] = useState<number | null>(null)
   const [includeAltLines, setIncludeAltLinesState] = useState(() => getIncludeAltLines())
+  const [batchProgress, setBatchProgress] = useState<string | null>(null)
+  const [batchNote, setBatchNote] = useState<string | null>(null)
   const [altGames, setAltGames] = useState(0)
   const [altLoading, setAltLoading] = useState(false)
   const loadGenRef = useRef(0)
@@ -376,6 +379,29 @@ export default function Dashboard() {
       setIsLive(false)
     }
   }, [selectedSport, loadData])
+
+  const refreshAllSports = useCallback(async () => {
+    const loadId = ++loadGenRef.current
+    setIsLoading(true)
+    setError(null)
+    setBatchNote(null)
+    const result = await refreshAllBoardSports(
+      (title, index, total) => setBatchProgress(`${title} · ${index} of ${total}`),
+      () => loadId !== loadGenRef.current
+    )
+    setBatchProgress(null)
+    if (loadId !== loadGenRef.current) return
+    const cached = result.sports.filter(sport => sport.status === 'cached').length
+    const empty = result.sports.filter(sport => sport.status === 'empty').length
+    const failed = result.sports.filter(sport => sport.status === 'failed').length
+    const parts = [`Cached ${cached} sport${cached === 1 ? '' : 's'}`]
+    if (empty > 0) parts.push(`${empty} with no games`)
+    if (failed > 0) parts.push(`${failed} failed`)
+    const summary = `${parts.join(', ')}. Choose a sport in the header to open it.`
+    setBatchNote(result.stopReason ? `${result.stopReason}. ${summary}` : summary)
+    if (result.remainingRequests !== undefined) setRemainingRequests(result.remainingRequests)
+    await loadData(false)
+  }, [loadData])
 
   const tabs = [
     { id: 'ev', label: 'Positive EV Finder', icon: Calculator },
@@ -823,6 +849,9 @@ export default function Dashboard() {
         isOpen={showSettings && isAdmin}
         onClose={closeSettings}
         onRefresh={() => loadData(true)}
+        onRefreshAll={refreshAllSports}
+        batchProgress={batchProgress}
+        batchNote={batchNote}
         isRefreshing={isLoading || altLoading}
         refreshError={error}
         accountAdmin={isAdmin}
