@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, useMemo, Fragment } from 'react'
+import { useState, useMemo, useEffect, Fragment } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpDown, TrendingUp, AlertCircle, ChevronDown, ChevronUp, Download } from 'lucide-react'
-import { LineDiscrepancy as LineDiscrepancyType, ScoreEvent, SPORTS } from '@/lib/types'
+import { LineDiscrepancy as LineDiscrepancyType, ScoreEvent, SPORTS, type SportKey } from '@/lib/types'
+import { readBoardLink, replaceBoardLink, type BoardLinkState, type BoardMarketFilter } from '@/lib/board-link'
+import ShareBoard from './ShareBoard'
 import { LINE_SHOP_ODDS_CEILING, LINE_SHOP_ODDS_FLOOR, bestOddsInSliderRange, formatOdds } from '@/lib/odds-utils'
 import OddsRangeSlider from './OddsRangeSlider'
 import { format } from 'date-fns'
@@ -29,6 +31,8 @@ interface Props {
   onShowAllSports?: () => void
   allSportsProgress?: string | null
   allSportsNote?: string | null
+  sportKey?: SportKey
+  pricedAt?: Date
 }
 
 type SortField = 'spread' | 'confidence' | 'game' | 'market' | 'time' | 'book'
@@ -47,16 +51,23 @@ export default function LineDiscrepancyTable({
   onShowAllSports,
   allSportsProgress = null,
   allSportsNote = null,
+  sportKey = 'basketball_nba',
+  pricedAt,
 }: Props) {
-  const [sortField, setSortField] = useState<SortField>('spread')
-  const [sortDirection, setSortDirection] = useState<SortDirection>('desc')
+  const [sortField, setSortField] = useState<SortField>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).sort ?? 'spread')
+  const [sortDirection, setSortDirection] = useState<SortDirection>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).dir ?? 'desc')
   const [expandedRow, setExpandedRow] = useState<string | null>(null)
-  const [filterMarket, setFilterMarket] = useState<string>('all')
-  const [bookFilter, setBookFilter] = useState('all')
-  const [sportFilter, setSportFilter] = useState('all')
-  const [oddsMin, setOddsMin] = useState(LINE_SHOP_ODDS_FLOOR)
-  const [oddsMax, setOddsMax] = useState(LINE_SHOP_ODDS_CEILING)
+  const [filterMarket, setFilterMarket] = useState<BoardMarketFilter>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).market ?? 'all')
+  const [bookFilter, setBookFilter] = useState(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).book ?? 'all')
+  const [sportFilter, setSportFilter] = useState(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).rowSport ?? 'all')
+  const [oddsMin, setOddsMin] = useState(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).oddsMin ?? LINE_SHOP_ODDS_FLOOR)
+  const [oddsMax, setOddsMax] = useState(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).oddsMax ?? LINE_SHOP_ODDS_CEILING)
   const { showLiveMatchups, setShowLiveMatchups } = useShowLiveMatchups()
+
+  useEffect(() => {
+    const live = readBoardLink(window.location.search).live
+    if (live !== undefined) setShowLiveMatchups(live)
+  }, [])
   const books = useMemo(
     () => bookOptions(discrepancies.map(d => d.bestBook)),
     [discrepancies]
@@ -95,6 +106,33 @@ export default function LineDiscrepancyTable({
   }, [discrepancies, sortField, sortDirection])
 
   const activeSportFilter = sportChoices.some(title => title === sportFilter) ? sportFilter : 'all'
+
+  useEffect(() => {
+    replaceBoardLink({
+      market: filterMarket,
+      book: bookFilter,
+      ...(sportChoices.length > 0 || sportFilter === 'all' ? { rowSport: activeSportFilter } : {}),
+      oddsMin,
+      oddsMax,
+      live: showLiveMatchups,
+      sort: sortField,
+      dir: sortDirection,
+    })
+  }, [filterMarket, bookFilter, activeSportFilter, sportChoices.length, sportFilter, oddsMin, oddsMax, showLiveMatchups, sortField, sortDirection])
+
+  const shareLink: BoardLinkState = {
+    tab: 'discrepancies',
+    sport: sportKey,
+    scope: allSports ? 'all' : 'sport',
+    market: filterMarket,
+    book: bookFilter,
+    rowSport: activeSportFilter,
+    oddsMin,
+    oddsMax,
+    live: showLiveMatchups,
+    sort: sortField,
+    dir: sortDirection,
+  }
 
   const filteredDiscrepancies = useMemo(() => {
     return sortedDiscrepancies.filter(d => {
@@ -197,7 +235,7 @@ export default function LineDiscrepancyTable({
           <BookFilter value={bookFilter} books={books} onChange={setBookFilter} />
           <select
             value={filterMarket}
-            onChange={(e) => setFilterMarket(e.target.value)}
+            onChange={(e) => setFilterMarket(e.target.value as BoardMarketFilter)}
             className="flex-1 sm:flex-none min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500"
           >
             <option value="all">All Markets</option>
@@ -219,6 +257,18 @@ export default function LineDiscrepancyTable({
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">Export CSV</span>
           </button>
+          <ShareBoard
+            rows={filteredDiscrepancies}
+            sportTitle={sportTitle}
+            allSports={allSports}
+            rowSport={activeSportFilter}
+            market={filterMarket}
+            book={bookFilter}
+            oddsMin={oddsMin}
+            oddsMax={oddsMax}
+            pricedAt={pricedAt ?? new Date()}
+            link={shareLink}
+          />
         </div>
       </div>
 
