@@ -41,6 +41,7 @@ import { findLineDiscrepancies, findEVBets, findArbitrageOpportunities, stripAlt
 import { MOCK_EVENTS } from '@/lib/mock-data'
 import { withExchangeTakerPricesList } from '@/lib/exchange-fees'
 import { PLAYER_GAMELOG_PLAYERS } from '@/lib/player-gamelogs'
+import { readBoardLink, replaceBoardLink } from '@/lib/board-link'
 import {
   fetchOddsClient,
   fetchScoresClient,
@@ -189,7 +190,7 @@ function DataFreshnessStrip({
 }
 
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState<Tab>('ev')
+  const [activeTab, setActiveTab] = useState<Tab>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).tab ?? 'ev')
   const [isLoading, setIsLoading] = useState(true)
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
   const [scores, setScores] = useState<ScoreEvent[]>([])
@@ -199,7 +200,7 @@ export default function Dashboard() {
   const [events, setEvents] = useState<OddsEvent[]>([])
   const [playerProps] = useState<PlayerProp[]>(PLAYER_GAMELOG_PLAYERS)
   const [moreOpen, setMoreOpen] = useState(false)
-  const [selectedSport, setSelectedSport] = useState<SportKey>('basketball_nba')
+  const [selectedSport, setSelectedSport] = useState<SportKey>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).sport ?? 'basketball_nba')
   const [isLive, setIsLive] = useState(false)
   const [isCached, setIsCached] = useState(false)
   const [remainingRequests, setRemainingRequests] = useState<number | null>(null)
@@ -212,7 +213,7 @@ export default function Dashboard() {
   const [includeAltLines, setIncludeAltLinesState] = useState(() => getIncludeAltLines())
   const [batchProgress, setBatchProgress] = useState<string | null>(null)
   const [batchNote, setBatchNote] = useState<string | null>(null)
-  const [shopScope, setShopScope] = useState<'sport' | 'all'>('sport')
+  const [shopScope, setShopScope] = useState<'sport' | 'all'>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).scope ?? 'sport')
   const [allShopRows, setAllShopRows] = useState<LineDiscrepancy[]>([])
   const [allShopScores, setAllShopScores] = useState<ScoreEvent[]>([])
   const [allShopPulled, setAllShopPulled] = useState(false)
@@ -392,12 +393,23 @@ export default function Dashboard() {
   }, [selectedSport, loadData])
 
   useEffect(() => {
-    if (ready && !user) {
+    if (!ready) return
+    if (!user) {
       shopBatchRef.current += 1
       setShopScope('sport')
       setBatchProgress(null)
+      return
     }
+    if (readBoardLink(window.location.search).scope === 'all') setShopScope('all')
   }, [ready, user])
+
+  useEffect(() => {
+    replaceBoardLink({
+      tab: activeTab,
+      sport: selectedSport,
+      ...(ready && user ? { scope: shopScope } : {}),
+    })
+  }, [activeTab, selectedSport, shopScope, ready, user])
 
   const showThisSportOnShop = useCallback(() => {
     shopBatchRef.current += 1
@@ -785,6 +797,8 @@ export default function Dashboard() {
                 onShowAllSports={showAllSportsOnShop}
                 allSportsProgress={batchProgress}
                 allSportsNote={batchNote}
+                sportKey={selectedSport}
+                pricedAt={lastUpdated}
               />
             </motion.div>
           )}
