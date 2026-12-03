@@ -2,14 +2,12 @@ import type { LineDiscrepancy } from './types'
 import {
   LINE_SHOP_ODDS_CEILING,
   LINE_SHOP_ODDS_FLOOR,
-  decimalToAmerican,
   formatOdds,
-  impliedProbability,
   oddsSliderLabel,
 } from './odds-utils'
 import type { BoardMarketFilter } from './board-link'
 
-export const SHARE_ROW_LIMIT = 8
+export const SHARE_ROW_LIMIT = 5
 
 /** Live Pages address. Printed on every export so the image can be traced back. */
 export const HOT_HAND_NAME = 'Hot Hand'
@@ -22,24 +20,25 @@ export const SHARE_FORMATS = {
 
 export type ShareFormat = keyof typeof SHARE_FORMATS
 
-/**
- * Matchup is two lines (away, then @ home) so long team names keep their own width.
- * Sizes are the largest that fit 8 rows in each format.
- */
+/** One full-width row per shop, sized so the book list still fits five rows. */
 export const SHARE_TYPE = {
-  landscape: { matchup: 26, market: 18, price: 22 },
-  square: { matchup: 28, market: 20, price: 24 },
+  landscape: { matchup: 18, market: 15, price: 18 },
+  square: { matchup: 32, market: 22, price: 28 },
 } as const
+
+export interface ShareQuote {
+  book: string
+  odds: number
+  /** The book to take. Exactly one quote on a row is marked. */
+  best: boolean
+}
 
 export interface BoardShareRow {
   awayTeam: string
   homeTeam: string
   sportTitle?: string
   marketLabel: string
-  typicalOdds: number
-  bestOdds: number
-  bestBook: string
-  gap: number
+  quotes: ShareQuote[]
 }
 
 export interface BoardShareSpec {
@@ -81,32 +80,32 @@ const MARKET_LABELS: Record<BoardMarketFilter, string> = {
   alt: 'Alt lines',
 }
 
-/** Median no-vig-free price across the books quoting this side, in American odds. */
-export function typicalMarketOdds(prices: number[]): number {
-  const usable = prices.filter(price => Number.isFinite(price) && price !== 0)
-  if (usable.length === 0) return 0
-  const probs = usable.map(impliedProbability).sort((a, b) => a - b)
-  const mid = Math.floor(probs.length / 2)
-  const median = probs.length % 2 === 1 ? probs[mid] : (probs[mid - 1] + probs[mid]) / 2
-  if (!Number.isFinite(median) || median <= 0 || median >= 1) return usable[0]
-  return decimalToAmerican(1 / median)
+export function shareQuotes(row: Pick<LineDiscrepancy, 'allBookOdds' | 'bestBook' | 'bestOdds'>): ShareQuote[] {
+  const source = row.allBookOdds.map(book => ({ book: book.book, odds: book.odds }))
+  if (!source.some(quote => quote.book === row.bestBook && quote.odds === row.bestOdds)) {
+    source.push({ book: row.bestBook, odds: row.bestOdds })
+  }
+  const sorted = source.sort((a, b) => b.odds - a.odds || a.book.localeCompare(b.book))
+  const bestIndex = Math.max(0, sorted.findIndex(quote => quote.book === row.bestBook && quote.odds === row.bestOdds))
+  return sorted.map((quote, index) => ({ ...quote, best: index === bestIndex }))
 }
 
 export function toBoardShareRows(rows: LineDiscrepancy[], limit = SHARE_ROW_LIMIT): BoardShareRow[] {
-  return rows.slice(0, limit).map(row => {
-    const typicalOdds = typicalMarketOdds(row.allBookOdds.map(book => book.odds))
-    const marketLabel = [row.market, row.isAltLine ? 'Alt' : '', row.betType].filter(Boolean).join(' · ')
-    return {
-      awayTeam: row.awayTeam,
-      homeTeam: row.homeTeam,
-      ...(row.sportTitle ? { sportTitle: row.sportTitle } : {}),
-      marketLabel,
-      typicalOdds,
-      bestOdds: row.bestOdds,
-      bestBook: row.bestBook,
-      gap: row.bestOdds - typicalOdds,
-    }
-  })
+  return rows.slice(0, limit).map(row => ({
+    awayTeam: row.awayTeam,
+    homeTeam: row.homeTeam,
+    ...(row.sportTitle ? { sportTitle: row.sportTitle } : {}),
+    marketLabel: [row.market, row.isAltLine ? 'Alt' : '', row.betType].filter(Boolean).join(' · '),
+    quotes: shareQuotes(row),
+  }))
+}
+
+export function takeLabel(quote: ShareQuote): string {
+  return `Take ${quote.book} ${formatOdds(quote.odds)}`
+}
+
+export function quoteLabel(quote: ShareQuote): string {
+  return `${quote.book}  ${formatOdds(quote.odds)}`
 }
 
 export function fitText(measure: (text: string) => number, text: string, maxWidth: number): string {
@@ -143,52 +142,51 @@ export function formatShareTimestamp(date: Date): string {
   }).format(date)
 }
 
-export function gapLabel(gap: number): string {
-  if (gap > 0) return `+${gap}`
-  return String(gap)
-}
-
-export interface PriceChunk {
+export interface PlacedQuote {
   text: string
   x: number
-  role: 'market' | 'best' | 'book' | 'gap'
+  y: number
+  width: number
+  kind: 'quote' | 'more'
 }
 
-/** Lay the normal price to the left of the best price, then the book name and the gap. */
-export function layoutPriceLine(
+/** Wrap book prices onto as many lines as fit. Labels that still overflow are shortened. */
+export function layoutQuoteLabels(
   measure: (text: string) => number,
-  parts: { market: string; best: string; book: string; gap: string },
-  width: number
-): PriceChunk[] {
-  const marketW = measure(parts.market)
-  const bestW = measure(parts.best)
-  const gapW = measure(parts.gap)
-  const gapX = Math.max(0, width - gapW)
-  const bestX = marketW + 14
-  const bookX = bestX + bestW + 14
-  const bookMax = Math.max(0, gapX - 12 - bookX)
-  const book = bookMax >= 8 ? fitText(measure, parts.book, bookMax) : ''
-  const chunks: PriceChunk[] = [
-    { text: parts.market, x: 0, role: 'market' },
-    { text: parts.best, x: bestX, role: 'best' },
-  ]
-  if (book) chunks.push({ text: book, x: bookX, role: 'book' })
-  chunks.push({ text: parts.gap, x: gapX, role: 'gap' })
-  return chunks
-}
-
-const PRICE_FONTS = [28, 26, 22, 18, 16]
-
-export function priceLineFontSize(
-  measureAt: (size: number, text: string) => number,
-  parts: { market: string; best: string; gap: string },
-  width: number
-): number {
-  for (const size of PRICE_FONTS) {
-    const needed = measureAt(size, parts.market) + measureAt(size, parts.best) + measureAt(size, parts.gap) + 42 + 72
-    if (needed <= width) return size
+  labels: string[],
+  width: number,
+  lineHeight: number,
+  maxLines: number,
+  startX = 0
+): { placed: PlacedQuote[]; hidden: number } {
+  const gap = 16
+  const placed: PlacedQuote[] = []
+  let line = 0
+  let x = Math.max(0, startX)
+  for (let index = 0; index < labels.length; index += 1) {
+    let text = labels[index]
+    let textWidth = measure(text)
+    if (textWidth > width) {
+      text = fitText(measure, text, width)
+      textWidth = measure(text)
+    }
+    if (x > 0 && x + textWidth > width) {
+      if (line + 1 >= maxLines) {
+        const hidden = labels.length - index
+        const more = `+${hidden}`
+        const moreWidth = measure(more)
+        if (x + moreWidth <= width) {
+          placed.push({ text: more, x, y: line * lineHeight, width: moreWidth, kind: 'more' })
+        }
+        return { placed, hidden }
+      }
+      line += 1
+      x = 0
+    }
+    placed.push({ text, x, y: line * lineHeight, width: textWidth, kind: 'quote' })
+    x += textWidth + gap
   }
-  return PRICE_FONTS[PRICE_FONTS.length - 1]
+  return { placed, hidden: 0 }
 }
 
 function marketCaption(market: string): string {
@@ -234,9 +232,7 @@ export function buildBoardShareSpec(input: {
 
 export function shareColumnInnerWidth(format: ShareFormat): number {
   const { width } = SHARE_FORMATS[format]
-  const columns = format === 'landscape' ? 2 : 1
-  const colW = (width - 28 * 2 - 16 * (columns - 1)) / columns
-  return colW - 28
+  return width - 28 * 2 - 28
 }
 
 export function shareFileName(spec: BoardShareSpec, pricedAt: Date): string {
@@ -326,14 +322,11 @@ export function drawBoardShare(ctx: ShareDrawContext, spec: BoardShareSpec) {
   ctx.fillStyle = '#22c55e'
   ctx.fillRect(pad, 112, width - pad * 2, 3)
 
-  const footerH = 48
-  const top = 122
+  const footerH = 44
+  const top = 116
   const bottom = height - footerH
-  const columns = spec.format === 'landscape' ? 2 : 1
-  const rowsPerColumn = spec.format === 'landscape' ? 4 : SHARE_ROW_LIMIT
-  const colGap = 16
-  const colW = (width - pad * 2 - colGap * (columns - 1)) / columns
-  const rowH = (bottom - top) / rowsPerColumn
+  const colW = width - pad * 2
+  const rowH = (bottom - top) / SHARE_ROW_LIMIT
 
   if (spec.rows.length === 0) {
     drawFitted(
@@ -348,74 +341,88 @@ export function drawBoardShare(ctx: ShareDrawContext, spec: BoardShareSpec) {
   }
 
   spec.rows.forEach((row, index) => {
-    const column = Math.floor(index / rowsPerColumn)
-    const rowIndex = index % rowsPerColumn
-    const x = pad + column * (colW + colGap)
-    const y = top + rowIndex * rowH
+    const x = pad
+    const y = top + index * rowH
     ctx.fillStyle = '#12141a'
-    roundRect(ctx, x, y + 4, colW, rowH - 8, 12)
+    roundRect(ctx, x, y + 3, colW, rowH - 6, 12)
     ctx.fill()
 
     const innerX = x + 14
     const innerW = colW - 28
     const innerBottom = y + rowH - 8
-    let cursor = y + 8
-    const awayLine = row.sportTitle ? `${row.sportTitle} · ${row.awayTeam}` : row.awayTeam
-    drawFitted(
-      ctx,
-      awayLine,
-      innerX,
-      cursor,
-      innerW,
-      `700 ${type.matchup}px Inter, system-ui, sans-serif`,
-      '#f8fafc'
-    )
-    cursor += type.matchup + 2
-    drawFitted(
-      ctx,
-      `@ ${row.homeTeam}`,
-      innerX,
-      cursor,
-      innerW,
-      `700 ${type.matchup}px Inter, system-ui, sans-serif`,
-      '#f8fafc'
-    )
-    cursor += type.matchup + 4
-    drawFitted(
-      ctx,
-      row.marketLabel,
-      innerX,
-      cursor,
-      innerW,
-      `500 ${type.market}px Inter, system-ui, sans-serif`,
-      '#cbd5e1'
-    )
-    cursor += type.market + 4
-
-    const parts = {
-      market: `Market ${formatOdds(row.typicalOdds)}`,
-      best: `Best ${formatOdds(row.bestOdds)}`,
-      book: row.bestBook,
-      gap: gapLabel(row.gap),
-    }
-    const measureAt = (size: number, text: string) => {
-      ctx.font = `700 ${size}px Inter, system-ui, sans-serif`
-      return ctx.measureText(text).width
-    }
-    let priceSize = Math.min(type.price, priceLineFontSize(measureAt, parts, innerW))
-    if (cursor + priceSize > innerBottom) {
-      priceSize = Math.max(16, innerBottom - cursor)
-    }
-    ctx.font = `700 ${priceSize}px Inter, system-ui, sans-serif`
-    const measure = (text: string) => ctx.measureText(text).width
-    const chunks = layoutPriceLine(measure, parts, innerW)
-    for (const chunk of chunks) {
-      const color = chunk.role === 'best' || chunk.role === 'gap' ? '#4ade80' : chunk.role === 'book' ? '#e2e8f0' : '#cbd5e1'
-      ctx.font = `700 ${priceSize}px Inter, system-ui, sans-serif`
-      ctx.fillStyle = color
+    let cursor = y + 7
+    const matchup = row.sportTitle
+      ? `${row.sportTitle} · ${row.awayTeam} @ ${row.homeTeam}`
+      : `${row.awayTeam} @ ${row.homeTeam}`
+    const marketFont = `500 ${type.market}px Inter, system-ui, sans-serif`
+    if (spec.format === 'square') {
+      drawFitted(ctx, matchup, innerX, cursor, innerW, `700 ${type.matchup}px Inter, system-ui, sans-serif`, '#f8fafc')
+      cursor += type.matchup + 4
+      drawFitted(ctx, row.marketLabel, innerX, cursor, innerW, marketFont, '#94a3b8')
+      cursor += type.market + 8
+    } else {
+      ctx.font = marketFont
+      const marketBudget = Math.min(innerW * 0.42, 420)
+      const marketText = fitText(value => ctx.measureText(value).width, row.marketLabel, marketBudget)
+      const marketWidth = ctx.measureText(marketText).width
+      ctx.fillStyle = '#94a3b8'
       ctx.textAlign = 'left'
       ctx.textBaseline = 'top'
-      ctx.fillText(chunk.text, innerX + chunk.x, cursor)
+      ctx.fillText(marketText, innerX + innerW - marketWidth, cursor + 2)
+      drawFitted(
+        ctx,
+        matchup,
+        innerX,
+        cursor,
+        Math.max(40, innerW - marketWidth - 16),
+        `700 ${type.matchup}px Inter, system-ui, sans-serif`,
+        '#f8fafc'
+      )
+      cursor += type.matchup + 6
+    }
+
+    const best = row.quotes.find(quote => quote.best)
+    const others = row.quotes.filter(quote => !quote.best)
+    const pillH = type.price + 10
+    const lineHeight = pillH + 4
+    const maxLines = Math.max(1, Math.floor((innerBottom - cursor) / lineHeight))
+    let startX = 0
+    if (best) {
+      const font = `700 ${type.price}px Inter, system-ui, sans-serif`
+      ctx.font = font
+      const label = fitText(value => ctx.measureText(value).width, takeLabel(best), innerW - 20)
+      const labelWidth = ctx.measureText(label).width
+      const pillW = Math.min(labelWidth + 20, innerW)
+      ctx.fillStyle = '#14532d'
+      roundRect(ctx, innerX, cursor, pillW, pillH, 8)
+      ctx.fill()
+      ctx.font = font
+      ctx.fillStyle = '#4ade80'
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'top'
+      ctx.fillText(label, innerX + 10, cursor + 5)
+      startX = pillW + 16
+    }
+
+    const otherSize = Math.max(14, type.price - 2)
+    const otherFont = `600 ${otherSize}px Inter, system-ui, sans-serif`
+    ctx.font = otherFont
+    const measure = (text: string) => ctx.measureText(text).width
+    const { placed } = layoutQuoteLabels(
+      measure,
+      others.map(quoteLabel),
+      innerW,
+      lineHeight,
+      maxLines,
+      startX
+    )
+    const textOffset = Math.max(0, (pillH - otherSize) / 2)
+    for (const chip of placed) {
+      ctx.font = otherFont
+      ctx.fillStyle = chip.kind === 'more' ? '#94a3b8' : '#e2e8f0'
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'top'
+      ctx.fillText(chip.text, innerX + chip.x, cursor + chip.y + textOffset)
     }
   })
 
