@@ -12,10 +12,12 @@ import {
   drawBoardShare,
   fitText,
   formatShareTimestamp,
-  layoutPriceLine,
+  layoutQuoteLabels,
+  quoteLabel,
   shareColumnInnerWidth,
+  shareQuotes,
+  takeLabel,
   toBoardShareRows,
-  typicalMarketOdds,
   type ShareDrawContext,
 } from './board-share'
 
@@ -112,16 +114,27 @@ function assertInside(texts: DrawnText[], width: number, height: number, charFac
   }
 }
 
-test('typical price sits with the crowd and the gap is best minus that price', () => {
-  const typical = typicalMarketOdds([-102, -110, -110, -115])
-  assert.ok(typical < -102 && typical > -115)
+test('the take quote is the best book, and every other book keeps its price', () => {
   const [shared] = toBoardShareRows([row()])
-  assert.equal(shared.gap, shared.bestOdds - shared.typicalOdds)
-  assert.ok(shared.gap > 0)
+  const best = shared.quotes.find(quote => quote.best)
+  assert.ok(best)
+  assert.equal(best.book, 'DraftKings')
+  assert.equal(best.odds, -102)
+  assert.equal(takeLabel(best), 'Take DraftKings -102')
+  assert.equal(shared.quotes.filter(quote => quote.best).length, 1)
+  assert.deepEqual(
+    shared.quotes.filter(quote => !quote.best).map(quoteLabel).sort(),
+    ['BetMGM  -110', 'Caesars  -115', 'FanDuel  -110']
+  )
   assert.equal(shared.marketLabel, 'Spread · Golden State Warriors +3.5')
+  const marked = shareQuotes(row({ bestBook: 'Polymarket US', bestOdds: 120, allBookOdds: [
+    { book: 'DraftKings', odds: -102 },
+    { book: 'FanDuel', odds: -110 },
+  ] }))
+  assert.equal(marked.find(quote => quote.best)?.book, 'Polymarket US')
 })
 
-test('share rows keep the top 8 and carry the sport on an all-sports board', () => {
+test('share rows keep the top 5 and carry the sport on an all-sports board', () => {
   const rows = Array.from({ length: 10 }, (_, index) => row({
     eventId: `e${index}`,
     awayTeam: `Away ${index}`,
@@ -134,27 +147,22 @@ test('share rows keep the top 8 and carry the sport on an all-sports board', () 
   assert.equal(shared.some(item => item.awayTeam === 'Away 9'), false)
 })
 
-test('normal price is placed before the best price and a long book name is shortened', () => {
-  const width = 360
-  const parts = {
-    market: 'Market -110',
-    best: 'Best -102',
-    book: 'Polymarket US International Desk',
-    gap: '+8',
+test('book prices wrap inside the row and a crowded line keeps a remainder count', () => {
+  const width = 280
+  const measure = measureOf(18)
+  const labels = ['FanDuel  -110', 'BetMGM  -108', 'Caesars  -115', 'DraftKings  -120', 'Kalshi  +105']
+  const { placed, hidden } = layoutQuoteLabels(measure, labels, width, 22, 2)
+  assert.ok(placed.length >= 2)
+  assert.ok(hidden > 0)
+  assert.ok(placed.some(chip => chip.text.startsWith('+')))
+  for (const chip of placed) {
+    assert.ok(chip.x >= 0)
+    assert.ok(chip.x + chip.width <= width + 0.5)
+    assert.ok(chip.y < 22 * 2)
   }
-  const chunks = layoutPriceLine(measureOf(22), parts, width)
-  const market = chunks.find(chunk => chunk.role === 'market')!
-  const best = chunks.find(chunk => chunk.role === 'best')!
-  const book = chunks.find(chunk => chunk.role === 'book')!
-  assert.ok(market.x < best.x)
-  assert.equal(market.text, 'Market -110')
-  assert.equal(best.text, 'Best -102')
-  assert.match(book.text, /…$/)
-  assert.ok(book.x > best.x)
-  for (const chunk of chunks) {
-    const right = chunk.x + measureOf(22)(chunk.text)
-    assert.ok(right <= width + 0.5)
-  }
+  const wide = layoutQuoteLabels(measure, ['Polymarket US International Desk  -110'], 180, 22, 1)
+  assert.match(wide.placed[0].text, /…$/)
+  assert.ok(wide.placed[0].width <= 180)
 })
 
 test('long team names fit a column and absurd names stop at the column edge', () => {
@@ -166,7 +174,7 @@ test('long team names fit a column and absurd names stop at the column edge', ()
     const home = '@ Los Angeles Clippers'
     assert.equal(fitText(measure, away, width), away)
     assert.equal(fitText(measure, home, width), home)
-    const absurd = 'A'.repeat(90)
+    const absurd = 'A'.repeat(200)
     const fitted = fitText(measure, absurd, width)
     assert.match(fitted, /…$/)
     assert.ok(measure(fitted) <= width)
@@ -200,12 +208,11 @@ test('each sport and the all-sports view draw inside the frame with the Hot Hand
       assert.ok(texts.some(text => text.text.startsWith('Prices as of ')))
       assert.ok(texts.some(text => text.text.includes(sport.title)))
       assert.equal(colors.includes('#22c55e'), true)
-      const market = texts.find(text => text.text.startsWith('Market '))
-      const best = texts.find(text => text.text.startsWith('Best '))
-      assert.ok(market && best)
-      assert.equal(market.y, best.y)
-      assert.ok(market.x < best.x)
-      assert.ok(texts.some(text => text.text.includes('DraftKings')))
+      const take = texts.find(text => text.text.startsWith('Take DraftKings'))
+      assert.ok(take)
+      assert.ok(texts.some(text => text.text.includes('FanDuel')))
+      assert.ok(texts.some(text => text.text.includes('Caesars')))
+      assert.equal(texts.some(text => text.text.startsWith('Market ')), false)
       assert.ok(texts.some(text => text.text.includes('Kalshi')))
     }
   }
@@ -233,7 +240,7 @@ test('each sport and the all-sports view draw inside the frame with the Hot Hand
   const drawn = recordingContext()
   drawBoardShare(drawn.ctx, allSports)
   assertInside(drawn.texts, allSports.width, allSports.height)
-  assert.equal(drawn.texts.filter(text => text.text.startsWith('Best ')).length, SHARE_ROW_LIMIT)
+  assert.equal(drawn.texts.filter(text => text.text.startsWith('Take ')).length, SHARE_ROW_LIMIT)
   assert.ok(drawn.texts.some(text => text.text.includes('NBA ·')))
   assert.ok(drawn.texts.some(text => text.text.includes('NFL ·')))
 })
@@ -261,7 +268,7 @@ test('a very long matchup is shortened inside the landscape card', () => {
   const away = texts.find(text => text.text.includes('Northwestern') || text.text.includes('Natchitoches'))
   assert.ok(away)
   assert.match(away.text, /…$/)
-  assert.ok(texts.some(text => text.text === 'Polymarket US'))
+  assert.ok(texts.some(text => text.text.includes('Polymarket US')))
 })
 
 test('timestamp includes the clock and a timezone name', () => {
