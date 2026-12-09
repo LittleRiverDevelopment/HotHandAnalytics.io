@@ -5,7 +5,7 @@ import { HistoricalBet } from './types'
 // `delta` and `cumulative` are derived from the running-total column (self-consistent
 // with the sheet), not recomputed from odds, since some entries include manual
 // adjustments (partial cash-outs, etc.) that a pure odds formula would miss.
-export const BET_HISTORY_SYNCED_AT = "2026-12-03T17:13:21.543Z"
+export const BET_HISTORY_SYNCED_AT = "2026-12-09T03:36:57.565Z"
 
 export const BET_HISTORY: HistoricalBet[] = [
   {
@@ -1339,5 +1339,17 @@ export const BET_HISTORY: HistoricalBet[] = [
     status: 'L',
     delta: -1,
     cumulative: 4.47588,
+  },
+  {
+    id: 112,
+    date: '2026-12-05',
+    description: "New Jersey Devils ML",
+    sport: "NHL",
+    book: "Bet365",
+    units: 1,
+    odds: -119,
+    status: 'W',
+    delta: 0.841,
+    cumulative: 5.31688,
   },
 ]
