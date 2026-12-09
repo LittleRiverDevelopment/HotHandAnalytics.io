@@ -23,6 +23,7 @@ import {
   Target,
   ArrowLeftRight,
   ChevronRight,
+  FlaskConical,
 } from 'lucide-react'
 import LineDiscrepancyTable from './LineDiscrepancy'
 import EVCalculator from './EVCalculator'
@@ -33,6 +34,7 @@ import LineMovement, { recordOddsSnapshot } from './LineMovement'
 import PlayerPropAnalyzer from './PlayerPropAnalyzer'
 import BetTracker from './BetTracker'
 import BankrollSimulator from './BankrollSimulator'
+import ShapeBacktest from './ShapeBacktest'
 import ExchangeDeltaBoard from './ExchangeDelta'
 import MobileBottomNav from './MobileBottomNav'
 import LiveScoreBadge, { findScoreForGame } from './LiveScore'
@@ -60,7 +62,7 @@ import Settings from './Settings'
 import AccountAuth from './AccountAuth'
 import { useAuthSession } from './AuthSession'
 
-type Tab = 'ev' | 'discrepancies' | 'arbitrage' | 'overview' | 'bonus' | 'analytics' | 'props' | 'tracker' | 'simulator' | 'exchanges'
+type Tab = 'ev' | 'discrepancies' | 'arbitrage' | 'overview' | 'bonus' | 'analytics' | 'props' | 'tracker' | 'simulator' | 'exchanges' | 'backtest'
 
 function formatCacheAge(ms: number): string {
   const minutes = Math.floor(ms / 60000)
@@ -543,17 +545,25 @@ export default function Dashboard() {
   }, [loadData, selectedSport, signedIn])
 
   const tabs = [
-    { id: 'ev', label: 'Positive EV Finder', icon: Calculator },
     { id: 'discrepancies', label: 'Line Shop', icon: TrendingUp },
+    { id: 'ev', label: 'Positive EV', icon: Calculator },
     { id: 'arbitrage', label: 'Arbitrage', icon: Scale },
+    { id: 'tracker', label: 'Bet Tracker', icon: History },
+    { id: 'backtest', label: 'Backtest', icon: FlaskConical },
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'bonus', label: 'Bonus', icon: Gift },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'exchanges', label: 'Exchanges', icon: ArrowLeftRight },
     { id: 'props', label: 'Player Props', icon: User },
-    { id: 'tracker', label: 'Bet Tracker', icon: History },
-    { id: 'simulator', label: 'Bankroll Sim', icon: Dice5 },
+    { id: 'simulator', label: 'Bankroll', icon: Dice5 },
   ] as const
+  const primaryTabs = tabs.filter(tab => (
+    tab.id === 'discrepancies' || tab.id === 'ev' || tab.id === 'arbitrage' || tab.id === 'tracker'
+  ))
+  const labTabs = tabs.filter(tab => (
+    tab.id === 'backtest' || tab.id === 'overview' || tab.id === 'bonus' || tab.id === 'analytics' || tab.id === 'exchanges' || tab.id === 'props' || tab.id === 'simulator'
+  ))
+  const labOpen = labTabs.some(tab => tab.id === activeTab)
   const topEVBets = evBets.slice(0, 3)
   const topDiscrepancies = discrepancies.slice(0, 3)
 
@@ -666,27 +676,70 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <nav aria-label="Features" className="hidden lg:flex items-center gap-0.5 overflow-x-auto pb-2">
-            {tabs.map(tab => (
+          <nav aria-label="Features" className="hidden lg:block pb-2">
+            <div className="flex items-center gap-0.5 overflow-x-auto">
+              {primaryTabs.map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  onClick={(event) => {
+                    setActiveTab(tab.id)
+                    event.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+                  }}
+                  className={`nav-item shrink-0 flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                    activeTab === tab.id
+                      ? 'active text-green-400'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <tab.icon className="w-4 h-4" />
+                  {tab.label}
+                </button>
+              ))}
               <button
-                key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={activeTab === tab.id}
-                onClick={(event) => {
-                  setActiveTab(tab.id)
-                  event.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+                aria-selected={labOpen}
+                aria-expanded={labOpen}
+                onClick={() => {
+                  if (!labOpen) setActiveTab('backtest')
                 }}
                 className={`nav-item shrink-0 flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-                  activeTab === tab.id
+                  labOpen
                     ? 'active text-green-400'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <tab.icon className="w-4 h-4" />
-                {tab.label}
+                <FlaskConical className="w-4 h-4" />
+                Lab
               </button>
-            ))}
+            </div>
+            {labOpen && (
+              <div className="flex items-center gap-0.5 overflow-x-auto pt-1" aria-label="Lab">
+                {labTabs.map(tab => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
+                    onClick={(event) => {
+                      setActiveTab(tab.id)
+                      event.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+                    }}
+                    className={`nav-item shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                      activeTab === tab.id
+                        ? 'active text-green-400'
+                        : 'text-slate-500 hover:text-slate-200'
+                    }`}
+                  >
+                    <tab.icon className="w-3.5 h-3.5" />
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </nav>
         </div>
       </header>
@@ -704,6 +757,18 @@ export default function Dashboard() {
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-8">
         <AnimatePresence mode="wait">
+          {activeTab === 'backtest' && (
+            <motion.div
+              key="backtest"
+              role="tabpanel"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+            >
+              <ShapeBacktest />
+            </motion.div>
+          )}
+
           {activeTab === 'overview' && (
             <motion.div
               key="overview"

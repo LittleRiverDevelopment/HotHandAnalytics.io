@@ -12,6 +12,7 @@ export const BOARD_TABS = [
   'tracker',
   'simulator',
   'exchanges',
+  'backtest',
 ] as const
 
 export type BoardTab = (typeof BOARD_TABS)[number]
