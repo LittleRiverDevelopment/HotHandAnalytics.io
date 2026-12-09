@@ -1,11 +1,11 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { FlaskConical } from 'lucide-react'
+import { Target } from 'lucide-react'
 import { peekCachedOdds } from '@/lib/odds-api'
-import { buildShapeReport } from '@/lib/shape-backtest'
+import { buildShapeReport } from '@/lib/shape-model'
 
-export default function ShapeBacktest() {
+export default function ShapeModel() {
   const [closing, setClosing] = useState<Record<string, string>>({})
   const report = useMemo(() => buildShapeReport({
     boards: {
@@ -20,11 +20,11 @@ export default function ShapeBacktest() {
     <div className="space-y-4">
       <div className="card p-4 sm:p-5">
         <div className="flex items-start gap-3">
-          <FlaskConical className="w-5 h-5 text-green-400 shrink-0 mt-0.5" />
+          <Target className="w-5 h-5 text-green-400 shrink-0 mt-0.5" />
           <div className="space-y-2">
-            <h2 className="text-lg font-semibold text-slate-100">Backtest model</h2>
+            <h2 className="text-lg font-semibold text-slate-100">Price the shape</h2>
             <p className="text-sm text-slate-300">
-              Price the shape from odds already cached in this browser. NFL key numbers and big dogs, NHL +1.5, NBA alts on large favorites, and in-season MLB dogs at +130 or longer. A price from +100 to +150 still needs a 5% model edge. Tennis only during a Slam, and this feed has no set handicap.
+              This week&apos;s bets that meet the model, strongest first, from odds already cached in this browser. NFL key numbers and big dogs, NHL +1.5, NBA alts on large favorites, and in-season MLB dogs at +130 or longer. A price from +100 to +150 still needs a 5% model edge. Tennis only during a Slam, and this feed has no set handicap.
             </p>
             <p className="text-sm text-slate-400">
               No new Odds API or Aces call. Pinnacle is the model when both sides are cached, and it is never the bet. Colorado books on the board, plus Kalshi and Polymarket.

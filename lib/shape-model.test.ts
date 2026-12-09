@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { OddsEvent } from './types'
-import { buildShapeReport, formatKickoff, mlbInSeason, slamName } from './shape-backtest'
+import { buildShapeReport, formatKickoff, mlbInSeason, slamName } from './shape-model'
+import { readBoardLink } from './board-link'
 
 const NOW = Date.parse('2026-12-08T20:00:00.000Z')
 const KICK = '2026-12-10T02:00:00.000Z'
@@ -226,6 +227,11 @@ test('the board keeps the eight strongest candidates', () => {
   }))
   const result = report({ americanfootball_nfl: events })
   assert.equal(result.candidates.length, 8)
+})
+
+test('a model link opens Model, and an old backtest link does too', () => {
+  assert.equal(readBoardLink('?tab=model').tab, 'model')
+  assert.equal(readBoardLink('?tab=backtest').tab, 'model')
 })
 
 test('a missing cache is named and no sport is fetched by the report itself', () => {
