@@ -4,7 +4,8 @@ import { useState, useEffect, useRef, FormEvent } from 'react'
 import { X, Key, Lock, AlertCircle, RefreshCw } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { listOddsApiKeys, oddsKeyDetails } from '@/lib/odds-api'
-import { ADMIN_UNLOCK_STORAGE_KEY, readKeyOverrides, saveKeyOverrides, KeyOverrides } from '@/lib/admin-settings'
+import { ADMIN_UNLOCK_STORAGE_KEY, readAcesApiKey, readKeyOverrides, saveAcesApiKey, saveKeyOverrides, KeyOverrides } from '@/lib/admin-settings'
+import { ACES_FREE_MONTHLY_CREDITS, ACES_SCHEDULE_DAYS, ACES_UPCOMING_CREDITS, AcesMatch, loadUpcomingTennis } from '@/lib/aces-api'
 
 interface SettingsProps {
   isOpen: boolean
@@ -41,9 +42,23 @@ export default function Settings({
   const [sessionNotice, setSessionNotice] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
   const [refreshAttempted, setRefreshAttempted] = useState(false)
+  const [acesKey, setAcesKey] = useState('')
+  const [savedAcesKey, setSavedAcesKey] = useState('')
+  const [acesMessage, setAcesMessage] = useState('')
+  const [acesError, setAcesError] = useState('')
+  const [confirmSchedule, setConfirmSchedule] = useState(false)
+  const [confirmRemoveAces, setConfirmRemoveAces] = useState(false)
+  const [scheduleLoading, setScheduleLoading] = useState(false)
+  const [schedule, setSchedule] = useState<{
+    tours: { tour: string; matches: AcesMatch[] }[]
+    creditsUsed: number | null
+    creditsRemaining: number | null
+    notice: string
+  } | null>(null)
   const sessionRead = useRef(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const dirty = keys.some((key, index) => key.trim() !== savedKeys[index])
+  const acesDirty = acesKey.trim() !== savedAcesKey
   const hasActiveKey = details.some(detail => detail.state !== 'missing')
 
   const updateDetails = () => setDetails([oddsKeyDetails(1), oddsKeyDetails(2)])
@@ -64,13 +79,21 @@ export default function Settings({
       }
     }
     const stored = readKeyOverrides()
-    setStorageAvailable(stored.ok)
+    const aces = readAcesApiKey()
+    setStorageAvailable(stored.ok && aces.ok)
     setKeys(stored.keys)
     setSavedKeys(stored.keys)
+    setAcesKey(aces.key)
+    setSavedAcesKey(aces.key)
+    setAcesMessage('')
+    setAcesError('')
+    setConfirmSchedule(false)
+    setConfirmRemoveAces(false)
+    setSchedule(null)
     setDetails([oddsKeyDetails(1), oddsKeyDetails(2)])
     setPassword('')
     setPasswordError('')
-    setSettingsError(stored.ok ? '' : 'Browser storage is unavailable. Overrides cannot be read or saved.')
+    setSettingsError(stored.ok && aces.ok ? '' : 'Browser storage is unavailable. Overrides cannot be read or saved.')
     setMessage('')
     setConfirmReset(false)
     setRefreshAttempted(false)
@@ -180,6 +203,65 @@ export default function Settings({
     setConfirmReset(false)
   }
 
+  const persistAces = (next: string, success: string) => {
+    const result = saveAcesApiKey(next)
+    const stored = readAcesApiKey()
+    setStorageAvailable(readKeyOverrides().ok && stored.ok)
+    setSavedAcesKey(stored.key)
+    setAcesMessage('')
+    setSchedule(null)
+    setConfirmSchedule(false)
+    setConfirmRemoveAces(false)
+    if (!result.ok) {
+      setAcesError(result.error)
+      return
+    }
+    if (!stored.ok) {
+      setAcesError('The tennis key was written, but could not be read back. Reopen Admin to verify.')
+      return
+    }
+    setAcesKey(stored.key)
+    setAcesError('')
+    setAcesMessage(success)
+  }
+
+  const loadSchedule = async () => {
+    setScheduleLoading(true)
+    setAcesMessage('')
+    setAcesError('')
+    setConfirmSchedule(false)
+    try {
+      const result = await loadUpcomingTennis({ key: savedAcesKey, days: ACES_SCHEDULE_DAYS })
+      if (!result.ok) {
+        setSchedule(null)
+        setAcesError(result.error)
+        return
+      }
+      setSchedule({
+        tours: result.tours.map(tour => ({ tour: tour.tour, matches: tour.matches })),
+        creditsUsed: result.creditsUsed,
+        creditsRemaining: result.creditsRemaining,
+        notice: result.notice,
+      })
+    } catch {
+      setAcesError('Could not reach AcesAPI. No schedule was loaded.')
+    } finally {
+      setScheduleLoading(false)
+    }
+  }
+
+  const matchWhen = (startsAt: string) => {
+    const date = new Date(startsAt)
+    if (!startsAt || Number.isNaN(date.getTime())) return ''
+    return date.toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    })
+  }
+
   const handleRefresh = async () => {
     setRefreshAttempted(true)
     setMessage('')
@@ -211,7 +293,7 @@ export default function Settings({
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             className="fixed inset-3 sm:inset-4 z-[70] flex items-center justify-center pointer-events-none">
             <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="admin-title" tabIndex={-1}
-              className="card p-5 sm:p-6 w-full max-w-md pointer-events-auto max-h-[calc(100dvh-2rem)] overflow-y-auto">
+              className="card p-5 pb-24 sm:p-6 lg:pb-6 w-full max-w-md pointer-events-auto max-h-[calc(100dvh-2rem)] overflow-y-auto">
               <div className="flex items-center justify-between mb-5">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-green-500/10 rounded-lg">
@@ -298,6 +380,110 @@ export default function Settings({
                       Use site defaults
                     </button>
                   )}
+
+                  <div className="border-t border-slate-700 pt-4 space-y-3">
+                    <div>
+                      <h3 className="text-sm font-medium">Tennis · AcesAPI</h3>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Saved on this browser only. A free account includes {ACES_FREE_MONTHLY_CREDITS} credits a month.
+                        Upcoming ATP and WTA matches use {ACES_UPCOMING_CREDITS} credits and run only from the button below.
+                      </p>
+                    </div>
+                    <form onSubmit={event => {
+                      event.preventDefault()
+                      persistAces(acesKey, acesKey.trim()
+                        ? 'Tennis key saved for this browser. No tennis data was requested.'
+                        : 'Tennis key removed for this browser. No tennis data was requested.')
+                    }} className="space-y-3">
+                      <div>
+                        <label htmlFor="admin-aces-key" className="block text-sm font-medium mb-2">AcesAPI key</label>
+                        <input id="admin-aces-key" type="password" value={acesKey}
+                          onChange={event => {
+                            setAcesKey(event.target.value)
+                            setAcesMessage('')
+                            setAcesError('')
+                            setConfirmSchedule(false)
+                            setConfirmRemoveAces(false)
+                          }}
+                          placeholder={savedAcesKey ? 'Saved on this browser' : 'Paste the AcesAPI key'}
+                          autoComplete="off" spellCheck={false}
+                          disabled={scheduleLoading || !storageAvailable} className={inputClass} />
+                      </div>
+                      <button type="submit" disabled={!acesDirty || !storageAvailable || scheduleLoading}
+                        className="w-full min-h-[44px] px-4 py-2.5 bg-green-700 hover:bg-green-600 disabled:bg-slate-800 disabled:text-slate-400 rounded-lg text-sm font-medium transition-colors">
+                        Save tennis key
+                      </button>
+                    </form>
+                    {acesError && <p className="text-sm text-red-300" role="alert">{acesError}</p>}
+                    {acesMessage && <p className="text-sm text-green-300" role="status">{acesMessage}</p>}
+                    {acesDirty && <p className="text-xs text-amber-300" role="status">Unsaved tennis key. Save it before loading matches.</p>}
+
+                    {confirmRemoveAces ? (
+                      <div className="rounded-lg border border-amber-400/40 p-3 space-y-3">
+                        <p className="text-sm text-slate-200">Remove the tennis key from this browser?</p>
+                        <div className="flex gap-2">
+                          <button type="button" className={`${secondaryClass} flex-1`} onClick={() => setConfirmRemoveAces(false)}>Cancel</button>
+                          <button type="button" className={`${secondaryClass} flex-1`} disabled={scheduleLoading}
+                            onClick={() => persistAces('', 'Tennis key removed for this browser. No tennis data was requested.')}>
+                            Remove key
+                          </button>
+                        </div>
+                      </div>
+                    ) : confirmSchedule ? (
+                      <div className="rounded-lg border border-amber-400/40 p-3 space-y-3">
+                        <p className="text-sm text-slate-200">
+                          Load the next {ACES_SCHEDULE_DAYS} days of ATP and WTA? That uses {ACES_UPCOMING_CREDITS} credits.
+                        </p>
+                        <div className="flex gap-2">
+                          <button type="button" className={`${secondaryClass} flex-1`} onClick={() => setConfirmSchedule(false)}>Cancel</button>
+                          <button type="button" className={`${secondaryClass} flex-1`} disabled={scheduleLoading} onClick={loadSchedule}>
+                            {scheduleLoading ? 'Loading…' : 'Use credits'}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <button type="button" className={`${secondaryClass} w-full`}
+                          disabled={!savedAcesKey || acesDirty || scheduleLoading || !storageAvailable}
+                          onClick={() => { setConfirmSchedule(true); setAcesMessage(''); setAcesError('') }}>
+                          {scheduleLoading ? 'Loading matches…' : 'Load upcoming matches'}
+                        </button>
+                        <button type="button" className={`${secondaryClass} w-full`}
+                          disabled={!savedAcesKey || scheduleLoading || !storageAvailable}
+                          onClick={() => { setConfirmRemoveAces(true); setConfirmSchedule(false); setAcesMessage('') }}>
+                          Remove tennis key
+                        </button>
+                      </div>
+                    )}
+
+                    {schedule && (
+                      <div className="space-y-3" role="status">
+                        <p className="text-xs text-slate-400">
+                          {schedule.creditsUsed == null ? 'Schedule loaded.' : `Used ${schedule.creditsUsed} credits.`}
+                          {schedule.creditsRemaining == null ? '' : ` ${schedule.creditsRemaining} remaining.`}
+                        </p>
+                        {schedule.notice && <p className="text-xs text-amber-300">{schedule.notice}</p>}
+                        {schedule.tours.map(tour => (
+                          <div key={tour.tour} className="space-y-2">
+                            <p className="text-xs text-slate-300">{tour.tour} · {tour.matches.length}</p>
+                            {tour.matches.length === 0 ? (
+                              <p className="text-xs text-slate-500">No matches in this window.</p>
+                            ) : tour.matches.slice(0, 8).map(match => (
+                              <div key={match.matchId || `${match.player1}-${match.player2}-${match.startsAt}`} className="text-xs">
+                                <p className="text-slate-100">{match.player1} vs {match.player2}</p>
+                                <p className="text-slate-400">
+                                  {[match.tournament, match.round, matchWhen(match.startsAt)].filter(Boolean).join(' · ')}
+                                </p>
+                              </div>
+                            ))}
+                            {tour.matches.length > 8 && (
+                              <p className="text-xs text-slate-500">{tour.matches.length - 8} more {tour.tour} matches in this window.</p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
                   <div className="border-t border-slate-700 pt-4 space-y-2">
                     <button type="button" onClick={handleRefresh}

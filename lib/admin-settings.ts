@@ -1,5 +1,7 @@
 /** Browser-only overrides. Site defaults remain part of the static build. */
 export const ODDS_KEY_STORAGE_KEYS = ['linesnipe_odds_api_key', 'linesnipe_odds_api_key_2'] as const
+/** AcesAPI tennis key. Stored on this browser only. There is no site default. */
+export const ACES_KEY_STORAGE_KEY = 'linesnipe_aces_api_key'
 /** Session flag set after the in-app admin password. Convenience guard, not authentication. */
 export const ADMIN_UNLOCK_STORAGE_KEY = 'linesnipe_admin_unlocked'
 
@@ -66,6 +68,42 @@ export function saveKeyOverrides(
         ok: false,
         error: 'Could not save both settings or fully restore them. Check key sources before retrying.',
       }
+    }
+  }
+}
+
+export function readAcesApiKey(storage: KeyStorage | undefined = browserStorage()): { ok: boolean; key: string } {
+  if (!storage) return { ok: false, key: '' }
+  try {
+    return { ok: true, key: storage.getItem(ACES_KEY_STORAGE_KEY)?.trim() || '' }
+  } catch {
+    return { ok: false, key: '' }
+  }
+}
+
+/** Writes only the tennis key. Never calls AcesAPI and never changes the odds keys. */
+export function saveAcesApiKey(key: string, storage: KeyStorage | undefined = browserStorage()): SaveResult {
+  if (!storage) return { ok: false, error: 'Browser storage is unavailable. Settings were not saved.' }
+  const trimmed = key.trim()
+  let previous: string | null
+  try {
+    previous = storage.getItem(ACES_KEY_STORAGE_KEY)
+  } catch {
+    return { ok: false, error: 'Could not read browser settings. Nothing was changed.' }
+  }
+  const write = (value: string | null) => {
+    if (value) storage.setItem(ACES_KEY_STORAGE_KEY, value)
+    else storage.removeItem(ACES_KEY_STORAGE_KEY)
+  }
+  try {
+    write(trimmed)
+    return { ok: true }
+  } catch {
+    try {
+      write(previous)
+      return { ok: false, error: 'Could not save settings. Previous settings were restored.' }
+    } catch {
+      return { ok: false, error: 'Could not save the tennis key or fully restore it. Check key sources before retrying.' }
     }
   }
 }
