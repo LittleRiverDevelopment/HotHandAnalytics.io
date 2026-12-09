@@ -213,6 +213,16 @@ export const SPORTS = [
 
 export type SportKey = typeof SPORTS[number]['key']
 
+/** Line Shop only. Tennis is not an Odds API sport and is left out of all-sports refresh. */
+export const TENNIS_SPORT_KEY = 'tennis' as const
+
+export type BoardSportKey = SportKey | typeof TENNIS_SPORT_KEY
+
+export const BOARD_SPORTS: readonly { key: BoardSportKey; title: string; group: string }[] = [
+  ...SPORTS,
+  { key: TENNIS_SPORT_KEY, title: 'Tennis', group: 'Tennis' },
+]
+
 export interface HistoricalBet {
   id: number
   /** ISO date (YYYY-MM-DD) the bet was placed */

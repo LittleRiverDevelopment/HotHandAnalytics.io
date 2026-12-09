@@ -36,12 +36,14 @@ import BankrollSimulator from './BankrollSimulator'
 import ExchangeDeltaBoard from './ExchangeDelta'
 import MobileBottomNav from './MobileBottomNav'
 import LiveScoreBadge, { findScoreForGame } from './LiveScore'
-import { OddsEvent, ScoreEvent, LineDiscrepancy, EVBet, ArbitrageOpportunity, PlayerProp, SPORTS, SportKey } from '@/lib/types'
+import { OddsEvent, ScoreEvent, LineDiscrepancy, EVBet, ArbitrageOpportunity, PlayerProp, BOARD_SPORTS, TENNIS_SPORT_KEY, type BoardSportKey } from '@/lib/types'
 import { findLineDiscrepancies, findEVBets, findArbitrageOpportunities, stripAltMarkets, filterUpcomingOrLiveEvents, lineShopRowsForSports } from '@/lib/odds-utils'
 import { MOCK_EVENTS } from '@/lib/mock-data'
 import { withExchangeTakerPricesList } from '@/lib/exchange-fees'
 import { PLAYER_GAMELOG_PLAYERS } from '@/lib/player-gamelogs'
 import { readBoardLink, replaceBoardLink } from '@/lib/board-link'
+import { readAcesApiKey } from '@/lib/admin-settings'
+import { ACES_MAX_ODDS_CALLS, ACES_ODDS_CREDITS, ACES_SCHEDULE_DAYS, ACES_UPCOMING_CREDITS, loadTennisLineShop, tennisShopCacheAge } from '@/lib/aces-api'
 import {
   fetchOddsClient,
   fetchScoresClient,
@@ -89,6 +91,9 @@ interface DataFreshnessStripProps {
   altGames: number
   altLoading: boolean
   remainingRequests: number | null
+  /** Replaces “API calls left” when the number is a different kind of balance. */
+  requestsLabel?: string
+  refreshTitle?: string
 }
 
 function DataFreshnessStrip({
@@ -106,6 +111,8 @@ function DataFreshnessStrip({
   altGames,
   altLoading,
   remainingRequests,
+  requestsLabel,
+  refreshTitle,
 }: DataFreshnessStripProps) {
   const source = !isLive ? 'Demo data' : isCached ? 'Cached odds' : 'Live fetch'
 
@@ -145,8 +152,8 @@ function DataFreshnessStrip({
           {remainingRequests !== null && isLive && (
             <span className="inline-flex items-center text-slate-500">
               <span className="tabular-nums text-slate-400">{remainingRequests}</span>
-              <span className="ml-1 sm:hidden">API left</span>
-              <span className="ml-1 hidden sm:inline">API calls left</span>
+              <span className="ml-1 sm:hidden">{requestsLabel ? 'credits' : 'API left'}</span>
+              <span className="ml-1 hidden sm:inline">{requestsLabel ?? 'API calls left'}</span>
             </span>
           )}
         </div>
@@ -178,6 +185,7 @@ function DataFreshnessStrip({
             type="button"
             onClick={onRefresh}
             disabled={isLoading}
+            title={refreshTitle}
             className="flex-1 sm:flex-none flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 text-sm bg-green-500/15 hover:bg-green-500/25 border border-green-500/30 text-green-400 rounded-lg transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
@@ -200,7 +208,9 @@ export default function Dashboard() {
   const [events, setEvents] = useState<OddsEvent[]>([])
   const [playerProps] = useState<PlayerProp[]>(PLAYER_GAMELOG_PLAYERS)
   const [moreOpen, setMoreOpen] = useState(false)
-  const [selectedSport, setSelectedSport] = useState<SportKey>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).sport ?? 'basketball_nba')
+  const [selectedSport, setSelectedSport] = useState<BoardSportKey>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).sport ?? 'basketball_nba')
+  const [tennisHold, setTennisHold] = useState(false)
+  const tennisArmed = useRef(false)
   const [isLive, setIsLive] = useState(false)
   const [isCached, setIsCached] = useState(false)
   const [remainingRequests, setRemainingRequests] = useState<number | null>(null)
@@ -223,7 +233,7 @@ export default function Dashboard() {
   const loadGenRef = useRef(0)
   const rawEventsRef = useRef<OddsEvent[]>([])
   const scoresRef = useRef<ScoreEvent[]>([])
-  const sportForScoresRef = useRef<SportKey>(selectedSport)
+  const sportForScoresRef = useRef<BoardSportKey>(selectedSport)
   const lastBoardIdsRef = useRef('')
 
   const handleToggleAltLines = (on: boolean) => {
@@ -268,6 +278,58 @@ export default function Dashboard() {
     setIsLoading(true)
     setAltLoading(false)
     setError(null)
+
+    if (selectedSport === TENNIS_SPORT_KEY) {
+      rawEventsRef.current = []
+      lastBoardIdsRef.current = ''
+      setEvents([])
+      setEvBets([])
+      setArbs([])
+      setDiscrepancies([])
+      setAltGames(0)
+      setRemainingRequests(null)
+      try {
+        const saved = readAcesApiKey()
+        if (!saved.key) {
+          setIsLive(false)
+          setIsCached(false)
+          setCacheAge(null)
+          setError('Save an AcesAPI key in Admin, then choose Tennis again.')
+          return
+        }
+        const result = await loadTennisLineShop({ key: saved.key, force: forceRefresh })
+        if (loadId !== loadGenRef.current) return
+        if (!result.ok) {
+          setIsLive(false)
+          setIsCached(false)
+          setCacheAge(null)
+          setRemainingRequests(result.creditsRemaining)
+          setError(result.error)
+          return
+        }
+        setDiscrepancies(result.rows)
+        setIsLive(true)
+        setIsCached(result.cached)
+        setCacheAge(result.cached ? Math.max(0, Date.now() - result.at) : 0)
+        setLastUpdated(new Date(result.at))
+        setRemainingRequests(result.creditsRemaining)
+        setError(result.rows.length === 0
+          ? (result.notice || 'No upcoming tennis prices in the next 3 days.')
+          : (result.notice || null))
+      } catch {
+        if (loadId !== loadGenRef.current) return
+        setIsLive(false)
+        setIsCached(false)
+        setCacheAge(null)
+        setError('Could not reach AcesAPI. No tennis prices were loaded.')
+      } finally {
+        if (loadId === loadGenRef.current) {
+          setIsLoading(false)
+          setAltLoading(false)
+        }
+      }
+      return
+    }
 
     if (forceRefresh) {
       const stale = peekCachedOdds(selectedSport)
@@ -377,6 +439,29 @@ export default function Dashboard() {
   }, [selectedSport, includeAltLines])
 
   useEffect(() => {
+    if (selectedSport === TENNIS_SPORT_KEY) {
+      const key = readAcesApiKey().key
+      const cached = key ? tennisShopCacheAge(key) !== null : false
+      if (tennisArmed.current || cached) {
+        setTennisHold(false)
+        loadData(false)
+      } else {
+        setTennisHold(true)
+        setIsLoading(false)
+        setIsLive(false)
+        setIsCached(false)
+        setCacheAge(null)
+        setDiscrepancies([])
+        setEvBets([])
+        setArbs([])
+        setEvents([])
+        setScores([])
+        setError(null)
+        setRemainingRequests(null)
+      }
+      return
+    }
+    setTennisHold(false)
     if (hasCachedData(selectedSport)) {
       loadData(false)
     } else {
@@ -472,7 +557,9 @@ export default function Dashboard() {
   const topEVBets = evBets.slice(0, 3)
   const topDiscrepancies = discrepancies.slice(0, 3)
 
-  const sportTitle = SPORTS.find(s => s.key === selectedSport)?.title || selectedSport
+  const sportTitle = BOARD_SPORTS.find(s => s.key === selectedSport)?.title || selectedSport
+  const tennisSelected = selectedSport === TENNIS_SPORT_KEY
+  const tennisCreditNote = `Reloads tennis. The next ${ACES_SCHEDULE_DAYS} days use ${ACES_UPCOMING_CREDITS} credits for the schedule, then ${ACES_ODDS_CREDITS} credits for each tournament, up to ${ACES_MAX_ODDS_CALLS}.`
   const freshness = (
     <DataFreshnessStrip
       isLive={isLive}
@@ -480,13 +567,23 @@ export default function Dashboard() {
       cacheAge={cacheAge}
       lastUpdated={lastUpdated}
       isLoading={isLoading}
-      onRefresh={() => loadData(true)}
+      onRefresh={() => {
+        if (tennisSelected) {
+          tennisArmed.current = true
+          setTennisHold(false)
+        }
+        loadData(true)
+      }}
       sport={sportTitle}
+      sourceLabel={tennisSelected ? (isLoading ? 'Loading AcesAPI' : isCached ? 'Cached AcesAPI' : 'AcesAPI') : null}
+      hideAltLines={tennisSelected}
       includeAltLines={includeAltLines}
       onToggleAltLines={handleToggleAltLines}
       altGames={altGames}
       altLoading={altLoading}
       remainingRequests={remainingRequests}
+      requestsLabel={tennisSelected ? 'credits left' : undefined}
+      refreshTitle={tennisSelected ? tennisCreditNote : undefined}
     />
   )
   const allSportsFreshness = (
@@ -504,7 +601,7 @@ export default function Dashboard() {
       onToggleAltLines={handleToggleAltLines}
       altGames={altGames}
       altLoading={altLoading}
-      remainingRequests={remainingRequests}
+      remainingRequests={allShopPulled ? remainingRequests : null}
     />
   )
 
@@ -532,11 +629,25 @@ export default function Dashboard() {
               <AccountAuth />
               <select
                 value={selectedSport}
-                onChange={(e) => setSelectedSport(e.target.value as SportKey)}
+                onChange={(e) => {
+                  const next = e.target.value as BoardSportKey
+                  if (next === TENNIS_SPORT_KEY) {
+                    tennisArmed.current = true
+                    setActiveTab('discrepancies')
+                    setShopScope('sport')
+                    setTennisHold(false)
+                    setDiscrepancies([])
+                    setEvBets([])
+                    setArbs([])
+                    setEvents([])
+                    setIsLoading(true)
+                  }
+                  setSelectedSport(next)
+                }}
                 aria-label="Sport"
                 className="min-w-0 max-w-[38vw] sm:max-w-[11rem] bg-slate-800/50 border border-slate-700 rounded-lg px-2 sm:px-3 py-2 text-sm focus:outline-none focus:border-green-500"
               >
-                {SPORTS.map(sport => (
+                {BOARD_SPORTS.map(sport => (
                   <option key={sport.key} value={sport.key}>{sport.title}</option>
                 ))}
               </select>
@@ -585,7 +696,7 @@ export default function Dashboard() {
           <div className="card p-4 border-yellow-500/30 bg-yellow-500/5">
             <div className="flex items-center gap-2 text-yellow-400">
               <AlertCircle className="w-4 h-4" />
-              <span className="text-sm">{error} - Showing demo data</span>
+              <span className="text-sm">{tennisSelected ? error : `${error} - Showing demo data`}</span>
             </div>
           </div>
         </div>
@@ -786,6 +897,28 @@ export default function Dashboard() {
               exit={{ opacity: 0, y: -20 }}
             >
               {shopScope === 'all' ? allSportsFreshness : freshness}
+              {tennisSelected && tennisHold && shopScope !== 'all' ? (
+                <div className="card p-5">
+                  <p className="text-sm text-slate-300">
+                    {readAcesApiKey().key
+                      ? `Tennis prices come from AcesAPI. The next ${ACES_SCHEDULE_DAYS} days use ${ACES_UPCOMING_CREDITS} credits for the ATP and WTA schedule, then ${ACES_ODDS_CREDITS} credits for each tournament, up to ${ACES_MAX_ODDS_CALLS}.`
+                      : 'Save an AcesAPI key in Admin, then load tennis prices here.'}
+                  </p>
+                  {readAcesApiKey().key && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        tennisArmed.current = true
+                        setTennisHold(false)
+                        loadData(false)
+                      }}
+                      className="mt-4 min-h-[44px] px-4 py-2 text-sm bg-green-500/15 hover:bg-green-500/25 border border-green-500/30 text-green-400 rounded-lg"
+                    >
+                      Load tennis odds
+                    </button>
+                  )}
+                </div>
+              ) : (
               <LineDiscrepancyTable
                 discrepancies={shopScope === 'all' ? allShopRows : discrepancies}
                 scores={shopScope === 'all' ? allShopScores : scores}
@@ -795,11 +928,12 @@ export default function Dashboard() {
                 allSportsReady={allShopPulled}
                 onShowThisSport={showThisSportOnShop}
                 onShowAllSports={showAllSportsOnShop}
-                allSportsProgress={batchProgress}
+                allSportsProgress={shopScope === 'all' ? batchProgress : tennisSelected && isLoading ? 'Loading tennis prices…' : null}
                 allSportsNote={batchNote}
                 sportKey={selectedSport}
                 pricedAt={lastUpdated}
               />
+              )}
             </motion.div>
           )}
 

@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, Fragment } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpDown, TrendingUp, AlertCircle, ChevronDown, ChevronUp, Download } from 'lucide-react'
-import { LineDiscrepancy as LineDiscrepancyType, ScoreEvent, SPORTS, type SportKey } from '@/lib/types'
+import { LineDiscrepancy as LineDiscrepancyType, ScoreEvent, SPORTS, type BoardSportKey } from '@/lib/types'
 import { readBoardLink, replaceBoardLink, type BoardLinkState, type BoardMarketFilter } from '@/lib/board-link'
 import ShareBoard from './ShareBoard'
 import { LINE_SHOP_ODDS_CEILING, LINE_SHOP_ODDS_FLOOR, bestOddsInSliderRange, formatOdds } from '@/lib/odds-utils'
@@ -31,7 +31,7 @@ interface Props {
   onShowAllSports?: () => void
   allSportsProgress?: string | null
   allSportsNote?: string | null
-  sportKey?: SportKey
+  sportKey?: BoardSportKey
   pricedAt?: Date
 }
 
@@ -74,7 +74,9 @@ export default function LineDiscrepancyTable({
   )
   const sportChoices = useMemo(() => {
     const present = new Set(discrepancies.map(row => row.sportTitle).filter((title): title is string => !!title))
-    return SPORTS.map(sport => sport.title).filter(title => present.has(title))
+    const known: string[] = SPORTS.map(sport => sport.title).filter(title => present.has(title))
+    const extras = Array.from(present).filter(title => !known.includes(title)).sort()
+    return [...known, ...extras]
   }, [discrepancies])
   const showEveryRow = sportChoices.length > 0
 
