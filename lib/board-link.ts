@@ -12,7 +12,7 @@ export const BOARD_TABS = [
   'tracker',
   'simulator',
   'exchanges',
-  'backtest',
+  'model',
 ] as const
 
 export type BoardTab = (typeof BOARD_TABS)[number]
@@ -61,7 +61,8 @@ export function readBoardLink(search: string): BoardLinkState {
   const state: BoardLinkState = {}
 
   const tab = params.get('tab')
-  if (tab && (BOARD_TABS as readonly string[]).includes(tab)) state.tab = tab as BoardTab
+  if (tab === 'backtest') state.tab = 'model'
+  else if (tab && (BOARD_TABS as readonly string[]).includes(tab)) state.tab = tab as BoardTab
 
   const sport = params.get('sport')
   if (sport && SPORT_KEYS.has(sport)) state.sport = sport as BoardSportKey
