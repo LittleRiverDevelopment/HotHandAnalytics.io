@@ -14,6 +14,7 @@ export type AppTab =
   | 'tracker'
   | 'simulator'
   | 'exchanges'
+  | 'backtest'
 
 type TabDef = {
   id: AppTab
@@ -29,7 +30,7 @@ const PRIMARY: { id: AppTab | 'more'; label: string; icon: ComponentType<{ class
   { id: 'more', label: 'More', icon: Menu },
 ]
 
-export const MORE_TABS: AppTab[] = ['bonus', 'arbitrage', 'analytics', 'props', 'exchanges', 'simulator']
+export const MORE_TABS: AppTab[] = ['backtest', 'bonus', 'arbitrage', 'analytics', 'props', 'exchanges', 'simulator']
 
 interface Props {
   tabs: readonly TabDef[]
@@ -48,7 +49,7 @@ export default function MobileBottomNav({
   onToggleMore,
   onCloseMore,
 }: Props) {
-  const moreTabs = tabs.filter(t => MORE_TABS.includes(t.id))
+  const moreTabs = MORE_TABS.flatMap(id => tabs.filter(tab => tab.id === id))
   const moreActive = MORE_TABS.includes(activeTab)
 
   return (
