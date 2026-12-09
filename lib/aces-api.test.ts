@@ -1,15 +1,25 @@
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { ACES_KEY_STORAGE_KEY, readAcesApiKey, saveAcesApiKey, saveKeyOverrides } from './admin-settings'
+import { readBoardLink } from './board-link'
+import { SPORTS, TENNIS_SPORT_KEY } from './types'
 import {
   ACES_FREE_MONTHLY_CREDITS,
+  ACES_MAX_ODDS_CALLS,
+  ACES_ODDS_CREDITS,
   ACES_SCHEDULE_DAYS,
+  ACES_SHOP_CACHE_KEY,
   ACES_UPCOMING_CREDITS,
+  acesOddsUrl,
   acesScheduleBody,
   acesScheduleUrl,
   fetchAcesSchedule,
+  loadTennisLineShop,
   loadUpcomingTennis,
+  parseAcesOdds,
   parseAcesSchedule,
+  tennisMoneylineRows,
+  tennisShopCacheAge,
 } from './aces-api'
 
 class FakeStorage {
@@ -201,5 +211,217 @@ test('ATP is kept when WTA runs out of credits, and a spent first call skips WTA
     }), { status: 200, headers: { 'X-Credits-Used': '2', 'X-Credits-Remaining': '496' } }),
   })
   assert.equal(both.ok, true)
-  if (both.ok) assert.equal(both.schedule.tour, 'WTA')
+  if (both.ok) {
+    assert.equal(both.schedule.tour, 'WTA')
+    assert.equal(both.schedule.league, 'wta')
+  }
+})
+
+function memoryStore() {
+  const data = new Map<string, string>()
+  return {
+    data,
+    getItem(key: string) { return data.get(key) ?? null },
+    setItem(key: string, value: string) { data.set(key, value) },
+  }
+}
+
+test('tennis moneylines use the close and keep every quoted book', () => {
+  const parsed = parseAcesOdds({
+    data: {
+      matches: [{
+        match_id: '184930',
+        status: 'scheduled',
+        starts_at: '2026-10-11T10:00:00.000Z',
+        books: [
+          { book: 'BetMGM', book_key: 'betmgm', p1_open: 100, p1_close: 130, p2_open: -140, p2_close: -150, captured_at: '2026-10-10T12:00:00.000Z' },
+          { book: '888sport', book_key: 'sport888', p1_open: -110, p1_close: null, p2_close: '-105', captured_at: '2026-10-10T18:00:00.000Z' },
+          { book: 'BetMGM', book_key: 'betmgm', p1_close: 110, p2_close: -140, captured_at: '2026-10-10T08:00:00.000Z' },
+          { book: 'DraftKings', book_key: 'draftkings', p1_close: 140, captured_at: '2026-10-10T18:00:00.000Z' },
+        ],
+      }, {
+        match_id: 'done',
+        status: 'final',
+        player1: 'Old',
+        player2: 'Match',
+        books: [
+          { book: 'BetMGM', p1_close: 200, p2_close: -200 },
+          { book: '888sport', p1_close: 180, p2_close: -180 },
+        ],
+      }],
+    },
+  })
+  assert.equal(parsed.matches[0].books.find(book => book.book === 'BetMGM')?.player1Price, 130)
+  assert.equal(parsed.matches[0].books.find(book => book.book === '888sport')?.player1Price, -110)
+  const rows = tennisMoneylineRows([{
+    matchId: '184930',
+    tour: 'ATP',
+    player1: 'Alexander Zverev',
+    player2: 'Quentin Halys',
+    startsAt: '2026-10-11T10:00:00.000Z',
+    status: 'scheduled',
+    books: parsed.matches[0].books,
+  }, {
+    matchId: 'done',
+    tour: 'ATP',
+    player1: 'Old',
+    player2: 'Match',
+    startsAt: '2026-10-10T10:00:00.000Z',
+    status: 'final',
+    books: parsed.matches[1].books,
+  }])
+  assert.equal(rows.length, 2)
+  const zverev = rows.find(row => row.betType === 'Alexander Zverev')
+  assert.ok(zverev)
+  assert.equal(zverev.market, 'Moneyline')
+  assert.equal(zverev.bestBook, 'DraftKings')
+  assert.equal(zverev.bestOdds, 140)
+  assert.equal(zverev.worstBook, '888sport')
+  assert.equal(zverev.worstOdds, -110)
+  assert.equal(zverev.spread, 250)
+  assert.equal(zverev.sportTitle, 'ATP')
+  assert.deepEqual(zverev.allBookOdds.map(book => book.book), ['DraftKings', 'BetMGM', '888sport'])
+  assert.equal(rows.some(row => row.betType === 'Old'), false)
+  assert.equal(acesOddsUrl(), 'https://mcp.acesapi.com/v1/get_odds')
+  assert.equal(ACES_ODDS_CREDITS, 5)
+  assert.equal(ACES_MAX_ODDS_CALLS, 6)
+  assert.equal(SPORTS.map(sport => sport.key as string).includes(TENNIS_SPORT_KEY), false)
+  assert.equal(readBoardLink('?sport=tennis&tab=discrepancies').sport, 'tennis')
+  assert.equal(readBoardLink('?sport=curling').sport, undefined)
+})
+
+test('line shop loads each tournament once, caches it, and stops when credits run out', async () => {
+  const calls: { url: string; header: string | null; body: string }[] = []
+  const store = memoryStore()
+  const fetchImpl: typeof fetch = async (input, init) => {
+    const headers = new Headers(init?.headers)
+    const url = String(input)
+    const body = String(init?.body || '')
+    calls.push({ url, header: headers.get('x-api-key'), body })
+    const parsed = JSON.parse(body) as { league?: string; tournament_id?: string }
+    if (url.endsWith('/get_schedule')) {
+      const match = parsed.league === 'wta'
+        ? {
+          match_id: 'w1',
+          tournament_id: 'wta-1',
+          player1: 'Iga Swiatek',
+          player2: 'Coco Gauff',
+          starts_at: '2026-10-12T14:00:00.000Z',
+          status: 'scheduled',
+        }
+        : {
+          match_id: 'a1',
+          tournament_id: 'atp-1',
+          player1: 'Alexander Zverev',
+          player2: 'Quentin Halys',
+          starts_at: '2026-10-11T10:00:00.000Z',
+          status: 'scheduled',
+        }
+      return new Response(JSON.stringify({ data: { tour: parsed.league === 'wta' ? 'WTA' : 'ATP', days: 3, matches: [match] } }), {
+        status: 200,
+        headers: { 'X-Credits-Used': '2', 'X-Credits-Remaining': parsed.league === 'wta' ? '496' : '498' },
+      })
+    }
+    if (parsed.tournament_id === 'wta-1') {
+      return new Response('{}', { status: 402, headers: { 'X-Credits-Remaining': '0' } })
+    }
+    return new Response(JSON.stringify({
+      data: {
+        matches: [{
+          match_id: 'a1',
+          status: 'scheduled',
+          books: [
+            { book: 'BetMGM', book_key: 'betmgm', p1_close: 130, p2_close: -150 },
+            { book: '888sport', book_key: 'sport888', p1_close: -110, p2_close: -105 },
+          ],
+        }],
+      },
+    }), { status: 200, headers: { 'X-Credits-Used': '5', 'X-Credits-Remaining': '491' } })
+  }
+
+  const now = Date.parse('2026-10-10T12:00:00.000Z')
+  const first = await loadTennisLineShop({
+    key: 'synthetic-aces-secret',
+    now,
+    fetchImpl,
+    storage: store,
+  })
+  assert.equal(first.ok, true)
+  if (!first.ok) return
+  assert.equal(first.cached, false)
+  assert.equal(first.rows.length, 2)
+  assert.equal(first.rows[0].awayTeam, 'Alexander Zverev')
+  assert.equal(first.rows.some(row => row.bestBook === 'BetMGM' || row.bestBook === '888sport'), true)
+  assert.match(first.notice, /no credits/)
+  assert.equal(first.creditsRemaining, 0)
+  assert.deepEqual(calls.map(call => call.url), [
+    'https://mcp.acesapi.com/v1/get_schedule',
+    'https://mcp.acesapi.com/v1/get_schedule',
+    'https://mcp.acesapi.com/v1/get_odds',
+    'https://mcp.acesapi.com/v1/get_odds',
+  ])
+  assert.deepEqual(calls.map(call => JSON.parse(call.body).league), ['tennis', 'wta', 'tennis', 'wta'])
+  assert.equal(calls.every(call => call.header === 'synthetic-aces-secret'), true)
+  assert.equal(calls.some(call => call.url.includes('synthetic-aces-secret') || call.body.includes('synthetic-aces-secret')), false)
+  const cachedRaw = store.getItem(ACES_SHOP_CACHE_KEY) || ''
+  assert.equal(cachedRaw.includes('synthetic-aces-secret'), false)
+  assert.equal(tennisShopCacheAge('synthetic-aces-secret', now + 1000, store), 1000)
+
+  const second = await loadTennisLineShop({
+    key: 'synthetic-aces-secret',
+    now: now + 1000,
+    fetchImpl,
+    storage: store,
+  })
+  assert.equal(second.ok, true)
+  if (second.ok) assert.equal(second.cached, true)
+  assert.equal(calls.length, 4)
+
+  const otherKey = await loadTennisLineShop({
+    key: 'synthetic-aces-other',
+    now: now + 1000,
+    fetchImpl: async () => new Response('{}', { status: 401 }),
+    storage: store,
+  })
+  assert.equal(otherKey.ok, false)
+
+  const empty = await loadTennisLineShop({
+    key: '   ',
+    fetchImpl,
+    storage: store,
+  })
+  assert.equal(empty.ok, false)
+  assert.equal(calls.length, 4)
+})
+
+test('a spent odds call does not request the next tournament', async () => {
+  const leagues: string[] = []
+  const result = await loadTennisLineShop({
+    key: 'synthetic-aces-secret',
+    storage: memoryStore(),
+    fetchImpl: async (_input, init) => {
+      const body = JSON.parse(String(init?.body)) as { league?: string; tournament_id?: string }
+      leagues.push(body.tournament_id || body.league || '')
+      if (body.tournament_id) {
+        return new Response('{}', { status: 402, headers: { 'X-Credits-Remaining': '0' } })
+      }
+      return new Response(JSON.stringify({
+        data: {
+          tour: body.league === 'wta' ? 'WTA' : 'ATP',
+          days: 3,
+          matches: [{
+            match_id: body.league === 'wta' ? 'w1' : 'a1',
+            tournament_id: body.league === 'wta' ? 'wta-9' : 'atp-9',
+            player1: 'Player One',
+            player2: 'Player Two',
+            starts_at: body.league === 'wta' ? '2026-10-12T00:00:00.000Z' : '2026-10-11T00:00:00.000Z',
+            status: 'scheduled',
+          }],
+        },
+      }), { status: 200, headers: { 'X-Credits-Used': '2', 'X-Credits-Remaining': '10' } })
+    },
+  })
+  assert.equal(result.ok, false)
+  if (!result.ok) assert.match(result.error, /no credits/)
+  assert.deepEqual(leagues, ['tennis', 'wta', 'atp-9'])
 })

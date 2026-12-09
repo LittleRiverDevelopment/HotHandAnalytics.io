@@ -1,5 +1,5 @@
 import { LINE_SHOP_ODDS_CEILING, LINE_SHOP_ODDS_FLOOR } from './odds-utils'
-import { SPORTS, type SportKey } from './types'
+import { SPORTS, TENNIS_SPORT_KEY, type BoardSportKey } from './types'
 
 export const BOARD_TABS = [
   'ev',
@@ -22,7 +22,7 @@ export type BoardSortDirection = 'asc' | 'desc'
 
 export interface BoardLinkState {
   tab?: BoardTab
-  sport?: SportKey
+  sport?: BoardSportKey
   scope?: BoardScope
   market?: BoardMarketFilter
   book?: string
@@ -36,7 +36,7 @@ export interface BoardLinkState {
 
 const MARKETS = new Set<BoardMarketFilter>(['all', 'moneyline', 'spread', 'total', 'alt'])
 const SORTS = new Set<BoardSortField>(['spread', 'confidence', 'game', 'market', 'time', 'book'])
-const SPORT_KEYS = new Set<string>(SPORTS.map(sport => sport.key))
+const SPORT_KEYS = new Set<string>([...SPORTS.map(sport => sport.key), TENNIS_SPORT_KEY])
 
 function snapOdds(value: string | null): number | undefined {
   if (value === null || value.trim() === '') return undefined
@@ -63,7 +63,7 @@ export function readBoardLink(search: string): BoardLinkState {
   if (tab && (BOARD_TABS as readonly string[]).includes(tab)) state.tab = tab as BoardTab
 
   const sport = params.get('sport')
-  if (sport && SPORT_KEYS.has(sport)) state.sport = sport as SportKey
+  if (sport && SPORT_KEYS.has(sport)) state.sport = sport as BoardSportKey
 
   const scope = params.get('scope')
   if (scope === 'all' || scope === 'sport') state.scope = scope
