@@ -13,6 +13,7 @@ export const BOARD_TABS = [
   'simulator',
   'exchanges',
   'model',
+  'watchlist',
 ] as const
 
 export type BoardTab = (typeof BOARD_TABS)[number]

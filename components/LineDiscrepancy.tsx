@@ -15,6 +15,8 @@ import AltLineBadge from './AltLineBadge'
 import { downloadCsv, lineDiscrepanciesToCsvRows } from '@/lib/csv-export'
 import BookFilter, { bookOptions } from './BookFilter'
 import FairOddsTile from './FairOddsTile'
+import SavePickButton from './SavePickButton'
+import { pickFromLineShop } from '@/lib/pick-inputs'
 import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
 import { includeMatchup } from '@/lib/show-live-matchups'
 
@@ -339,6 +341,11 @@ export default function LineDiscrepancyTable({
                 </div>
               </div>
               {isExpanded && (
+                <div className="mt-3 flex justify-end" onClick={e => e.stopPropagation()}>
+                  <SavePickButton pick={pickFromLineShop(disc)} compact />
+                </div>
+              )}
+              {isExpanded && (
                 <div className="mt-3 grid grid-cols-2 gap-2" onClick={e => e.stopPropagation()}>
                   {disc.fairOdds !== undefined && (
                     <FairOddsTile odds={disc.fairOdds} point={sortedBooks[0]?.point} />
@@ -551,9 +558,12 @@ export default function LineDiscrepancyTable({
                             exit={{ opacity: 0, height: 0 }}
                             className="px-4 py-4"
                           >
-                            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-3">
-                              All lines — {disc.betType} ({disc.market})
-                            </p>
+                            <div className="flex items-center justify-between gap-2 mb-3">
+                              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                                All lines — {disc.betType} ({disc.market})
+                              </p>
+                              <SavePickButton pick={pickFromLineShop(disc)} compact />
+                            </div>
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                               {disc.fairOdds !== undefined && (
                                 <FairOddsTile odds={disc.fairOdds} point={sortedBooks[0]?.point} />
