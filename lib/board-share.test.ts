@@ -290,7 +290,7 @@ test('copy link keeps the current sport, all-sports scope, and filters', () => {
     oddsMin: -150,
     oddsMax: 200,
     live: false,
-    sort: 'book' as const,
+    sort: 'odds' as const,
     dir: 'asc' as const,
   }
   const search = mergeBoardLink('', patch, 'share')
@@ -304,7 +304,8 @@ test('copy link keeps the current sport, all-sports scope, and filters', () => {
   assert.equal(read.oddsMin, -150)
   assert.equal(read.oddsMax, 200)
   assert.equal(read.live, false)
-  assert.equal(read.sort, 'book')
+  assert.equal(read.sort, 'odds')
+  assert.equal(readBoardLink('?sort=book').sort, 'odds')
   assert.equal(read.dir, 'asc')
 
   const compact = mergeBoardLink(search, {

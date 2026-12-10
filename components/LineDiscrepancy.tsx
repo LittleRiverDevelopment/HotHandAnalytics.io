@@ -37,7 +37,7 @@ interface Props {
   pricedAt?: Date
 }
 
-type SortField = 'spread' | 'confidence' | 'game' | 'market' | 'time' | 'book'
+type SortField = 'spread' | 'confidence' | 'game' | 'market' | 'time' | 'odds'
 type SortDirection = 'asc' | 'desc'
 
 const VISIBLE_ROW_CAP = 40
@@ -101,8 +101,8 @@ export default function LineDiscrepancyTable({
         case 'time':
           comparison = new Date(a.commenceTime).getTime() - new Date(b.commenceTime).getTime()
           break
-        case 'book':
-          comparison = a.bestBook.localeCompare(b.bestBook)
+        case 'odds':
+          comparison = a.bestOdds - b.bestOdds
           break
       }
       return sortDirection === 'desc' ? -comparison : comparison
@@ -411,8 +411,8 @@ export default function LineDiscrepancyTable({
                 </th>
                 <th
                   className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
-                  onClick={() => handleSort('book')}
-                  title="Sort by the book with the best price"
+                  onClick={() => handleSort('odds')}
+                  title="Sort by the best price"
                 >
                   <div className="flex items-center justify-center gap-1">
                     Best Odds
