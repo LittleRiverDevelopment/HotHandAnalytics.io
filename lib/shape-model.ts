@@ -1,6 +1,6 @@
 import type { OddsEvent, SportKey } from './types'
 import { SPORTSBOOKS } from './types'
-import { calculateEV, calculateNoVigFromPair, formatOdds } from './odds-utils'
+import { calculateEV, calculateNoVigFromPair, formatOdds, type MarketKind } from './odds-utils'
 
 /**
  * "Price the shape" candidates from odds already cached in the browser.
@@ -15,6 +15,12 @@ export const SHAPE_NOTE = 'These are hypotheses for a 50-bet closing-line test, 
 export interface ShapeCandidate {
   id: string
   sport: string
+  sportKey: string
+  eventId: string
+  kind: MarketKind
+  selectionName: string
+  point?: number
+  commenceTime: string
   matchup: string
   kickoff: string
   bet: string
@@ -46,7 +52,11 @@ type BoardMap = Partial<Record<SportKey, OddsEvent[] | null>>
 interface Draft {
   id: string
   sport: string
+  sportKey: string
   eventId: string
+  kind: MarketKind
+  selectionName: string
+  point?: number
   matchup: string
   kickoff: string
   bet: string
@@ -279,7 +289,11 @@ function consider(
   const next: Draft = {
     id,
     sport,
+    sportKey: event.sport_key,
     eventId: event.id,
+    kind: market === 'h2h' ? 'h2h' : 'spreads',
+    selectionName: name,
+    ...(point !== undefined ? { point } : {}),
     matchup: `${event.away_team} @ ${event.home_team}`,
     kickoff: event.commence_time,
     bet: point == null ? `${name} ML` : `${name} ${point > 0 ? '+' : ''}${point}`,
@@ -304,6 +318,12 @@ function toCandidate(row: Draft): ShapeCandidate {
   return {
     id: row.id,
     sport: row.sport,
+    sportKey: row.sportKey,
+    eventId: row.eventId,
+    kind: row.kind,
+    selectionName: row.selectionName,
+    ...(row.point !== undefined ? { point: row.point } : {}),
+    commenceTime: row.kickoff,
     matchup: row.matchup,
     kickoff: formatKickoff(row.kickoff),
     bet: row.bet,

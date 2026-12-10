@@ -24,6 +24,7 @@ import {
   ArrowLeftRight,
   ChevronRight,
   FlaskConical,
+  Bookmark,
 } from 'lucide-react'
 import LineDiscrepancyTable from './LineDiscrepancy'
 import EVCalculator from './EVCalculator'
@@ -35,6 +36,8 @@ import PlayerPropAnalyzer from './PlayerPropAnalyzer'
 import BetTracker from './BetTracker'
 import BankrollSimulator from './BankrollSimulator'
 import ShapeModel from './ShapeModel'
+import Watchlist from './Watchlist'
+import { syncWatchlist } from '@/lib/use-watchlist'
 import ExchangeDeltaBoard from './ExchangeDelta'
 import MobileBottomNav from './MobileBottomNav'
 import LiveScoreBadge, { findScoreForGame } from './LiveScore'
@@ -62,7 +65,7 @@ import Settings from './Settings'
 import AccountAuth from './AccountAuth'
 import { useAuthSession } from './AuthSession'
 
-type Tab = 'ev' | 'discrepancies' | 'arbitrage' | 'overview' | 'bonus' | 'analytics' | 'props' | 'tracker' | 'simulator' | 'exchanges' | 'model'
+type Tab = 'ev' | 'discrepancies' | 'arbitrage' | 'overview' | 'bonus' | 'analytics' | 'props' | 'tracker' | 'simulator' | 'exchanges' | 'model' | 'watchlist'
 
 function formatCacheAge(ms: number): string {
   const minutes = Math.floor(ms / 60000)
@@ -544,11 +547,16 @@ export default function Dashboard() {
     if (hasCachedData(selectedSport)) await loadData(false)
   }, [loadData, selectedSport, signedIn])
 
+  useEffect(() => {
+    syncWatchlist()
+  }, [lastUpdated])
+
   const tabs = [
     { id: 'discrepancies', label: 'Line Shop', icon: TrendingUp },
     { id: 'ev', label: 'Positive EV', icon: Calculator },
     { id: 'arbitrage', label: 'Arbitrage', icon: Scale },
     { id: 'model', label: 'Model', icon: Target },
+    { id: 'watchlist', label: 'Watchlist', icon: Bookmark },
     { id: 'tracker', label: 'Bet Tracker', icon: History },
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'bonus', label: 'Bonus', icon: Gift },
@@ -558,7 +566,7 @@ export default function Dashboard() {
     { id: 'simulator', label: 'Bankroll', icon: Dice5 },
   ] as const
   const primaryTabs = tabs.filter(tab => (
-    tab.id === 'discrepancies' || tab.id === 'ev' || tab.id === 'arbitrage' || tab.id === 'model' || tab.id === 'tracker'
+    tab.id === 'discrepancies' || tab.id === 'ev' || tab.id === 'arbitrage' || tab.id === 'model' || tab.id === 'watchlist' || tab.id === 'tracker'
   ))
   const labTabs = tabs.filter(tab => (
     tab.id === 'overview' || tab.id === 'bonus' || tab.id === 'analytics' || tab.id === 'exchanges' || tab.id === 'props' || tab.id === 'simulator'
@@ -757,6 +765,18 @@ export default function Dashboard() {
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 lg:py-6 pb-28 lg:pb-8">
         <AnimatePresence mode="wait">
+          {activeTab === 'watchlist' && (
+            <motion.div
+              key="watchlist"
+              role="tabpanel"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+            >
+              <Watchlist />
+            </motion.div>
+          )}
+
           {activeTab === 'model' && (
             <motion.div
               key="model"

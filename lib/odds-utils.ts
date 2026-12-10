@@ -594,6 +594,10 @@ export function findLineDiscrepancies(events: OddsEvent[]): LineDiscrepancy[] {
             worstDeepLink: worst.link,
             isAltLine: !featuredKeys.has(betKey),
             ...(fairOdds !== undefined ? { fairOdds } : {}),
+            sportKey: event.sport_key,
+            kind,
+            selectionName: betType,
+            ...(best.point !== undefined ? { point: best.point } : {}),
           })
         }
       })
@@ -691,6 +695,10 @@ export function findEVBets(events: OddsEvent[], minEV: number = 0.02): EVBet[] {
               ...(line.link ? { bookDeepLink: line.link } : {}),
               isAltLine: !featuredKeys.has(key),
               allBookOdds: quotedByKey.get(key) ?? [],
+              sportKey: event.sport_key,
+              kind,
+              selectionName: betType,
+              ...(line.point !== undefined ? { point: line.point } : {}),
             })
           }
         })

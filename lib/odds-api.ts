@@ -615,6 +615,35 @@ function altCacheKey(sport: string, eventId: string): string {
   return `${sport}-${eventId}-alt-${ODDS_API_BOOKMAKERS.join('+')}`
 }
 
+function cachedAltEntries(sport: string): AltCacheEntry[] {
+  const suffix = `-alt-${ODDS_API_BOOKMAKERS.join('+')}`
+  return Object.entries(getAltCache())
+    .filter(([key]) => key.startsWith(`${sport}-`) && key.endsWith(suffix))
+    .map(([, entry]) => entry)
+}
+
+/** Featured odds with any cached alternate lines merged in. Reads the cache only. */
+export function peekCachedBoard(sport: string): OddsEvent[] | null {
+  const events = peekCachedOdds(sport)
+  if (!events) return null
+  const alts = new Map(cachedAltEntries(sport).map(entry => [entry.data.id, entry.data]))
+  return events.map(event => {
+    const alt = alts.get(event.id)
+    return alt ? mergeEventMarkets(event, alt) : event
+  })
+}
+
+/** Every cached snapshot for a sport with the time it was fetched. Reads the cache only. */
+export function cachedOddsSnapshots(sport: string): { sportKey: string; timestamp: number; events: OddsEvent[] }[] {
+  const snapshots: { sportKey: string; timestamp: number; events: OddsEvent[] }[] = []
+  const main = getCacheEntry(oddsCacheKey(sport, ['h2h', 'spreads', 'totals']))
+  if (main) snapshots.push({ sportKey: sport, timestamp: main.timestamp, events: main.data })
+  for (const entry of cachedAltEntries(sport)) {
+    snapshots.push({ sportKey: sport, timestamp: entry.timestamp, events: [entry.data] })
+  }
+  return snapshots
+}
+
 export function mergeEventMarkets(base: OddsEvent, extra: OddsEvent): OddsEvent {
   const books = new Map(
     base.bookmakers.map(b => [b.key, { ...b, markets: [...b.markets] }])

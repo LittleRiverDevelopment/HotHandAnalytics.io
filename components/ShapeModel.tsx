@@ -1,18 +1,19 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Target } from 'lucide-react'
-import { peekCachedOdds } from '@/lib/odds-api'
+import { peekCachedBoard } from '@/lib/odds-api'
 import { buildShapeReport } from '@/lib/shape-model'
+import { pickFromModel } from '@/lib/pick-inputs'
+import SavePickButton from './SavePickButton'
 
 export default function ShapeModel() {
-  const [closing, setClosing] = useState<Record<string, string>>({})
   const report = useMemo(() => buildShapeReport({
     boards: {
-      americanfootball_nfl: peekCachedOdds('americanfootball_nfl'),
-      icehockey_nhl: peekCachedOdds('icehockey_nhl'),
-      basketball_nba: peekCachedOdds('basketball_nba'),
-      baseball_mlb: peekCachedOdds('baseball_mlb'),
+      americanfootball_nfl: peekCachedBoard('americanfootball_nfl'),
+      icehockey_nhl: peekCachedBoard('icehockey_nhl'),
+      basketball_nba: peekCachedBoard('basketball_nba'),
+      baseball_mlb: peekCachedBoard('baseball_mlb'),
     },
   }), [])
 
@@ -46,7 +47,7 @@ export default function ShapeModel() {
                 <th className="px-3 py-3 font-medium">Edge</th>
                 <th className="px-3 py-3 font-medium">Stake</th>
                 <th className="px-3 py-3 font-medium">Could fail if</th>
-                <th className="px-3 py-3 font-medium">Closing odds</th>
+                <th className="px-3 py-3 font-medium">Watch</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800">
@@ -67,13 +68,7 @@ export default function ShapeModel() {
                   <td className="px-3 py-3 text-slate-200">{row.stake}</td>
                   <td className="px-3 py-3 text-slate-400">{row.invalidation}</td>
                   <td className="px-3 py-3">
-                    <input
-                      value={closing[row.id] ?? ''}
-                      onChange={event => setClosing(current => ({ ...current, [row.id]: event.target.value }))}
-                      aria-label={`Closing odds for ${row.bet}`}
-                      placeholder="Later"
-                      className="w-24 bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-green-500"
-                    />
+                    <SavePickButton pick={pickFromModel(row)} compact />
                     {row.link ? (
                       <a href={row.link} target="_blank" rel="noreferrer" className="mt-1 block text-[11px] text-green-400/80 hover:text-green-300">{row.source}</a>
                     ) : (
@@ -98,7 +93,7 @@ export default function ShapeModel() {
             <span className="text-slate-200">{note.sport}.</span> {note.reason}
           </p>
         ))}
-        <p className="text-sm text-slate-500">{report.reminder} Key-number moves are not checked, because the cache is one snapshot.</p>
+        <p className="text-sm text-slate-500">{report.reminder} Key-number moves are not checked here. Save a pick to track its price and closing line on Watchlist.</p>
       </div>
     </div>
   )

@@ -78,6 +78,11 @@ export interface LineDiscrepancy {
   fairOdds?: number
   /** Set when a row is part of a multi-sport Line Shop */
   sportTitle?: string
+  /** The Odds API sport key, market kind, side, and number. Used to save the exact pick. */
+  sportKey?: string
+  kind?: 'h2h' | 'spreads' | 'totals'
+  selectionName?: string
+  point?: number
 }
 
 export interface EVBet {
@@ -103,6 +108,11 @@ export interface EVBet {
   isAltLine?: boolean
   /** Every shop book quoting this same selection. Already in the odds payload. */
   allBookOdds: { book: string; odds: number; point?: number; link?: string }[]
+  /** The Odds API sport key, market kind, side, and number. Used to save the exact pick. */
+  sportKey?: string
+  kind?: 'h2h' | 'spreads' | 'totals'
+  selectionName?: string
+  point?: number
 }
 
 export interface ArbitrageLeg {

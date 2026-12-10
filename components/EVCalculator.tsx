@@ -12,6 +12,8 @@ import AltLineBadge from './AltLineBadge'
 import { downloadCsv, evBetsToCsvRows } from '@/lib/csv-export'
 import BookFilter, { bookOptions } from './BookFilter'
 import FairOddsTile from './FairOddsTile'
+import SavePickButton from './SavePickButton'
+import { pickFromEv } from '@/lib/pick-inputs'
 import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
 import { includeMatchup } from '@/lib/show-live-matchups'
 
@@ -31,9 +33,12 @@ function LineComparison({ bet }: { bet: EVBet }) {
 
   return (
     <div onClick={e => e.stopPropagation()}>
-      <p className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-3">
-        All lines — {bet.selection} ({bet.market})
-      </p>
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+          All lines — {bet.selection} ({bet.market})
+        </p>
+        <SavePickButton pick={pickFromEv(bet)} compact />
+      </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
         <FairOddsTile odds={bet.fairOdds} point={rows[0]?.point} />
         {rows.map((row, i) => {
