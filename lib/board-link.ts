@@ -19,7 +19,7 @@ export const BOARD_TABS = [
 export type BoardTab = (typeof BOARD_TABS)[number]
 export type BoardScope = 'sport' | 'all'
 export type BoardMarketFilter = 'all' | 'moneyline' | 'spread' | 'total' | 'alt'
-export type BoardSortField = 'spread' | 'confidence' | 'game' | 'market' | 'time' | 'book'
+export type BoardSortField = 'spread' | 'confidence' | 'game' | 'market' | 'time' | 'odds'
 export type BoardSortDirection = 'asc' | 'desc'
 
 export interface BoardLinkState {
@@ -37,7 +37,7 @@ export interface BoardLinkState {
 }
 
 const MARKETS = new Set<BoardMarketFilter>(['all', 'moneyline', 'spread', 'total', 'alt'])
-const SORTS = new Set<BoardSortField>(['spread', 'confidence', 'game', 'market', 'time', 'book'])
+const SORTS = new Set<BoardSortField>(['spread', 'confidence', 'game', 'market', 'time', 'odds'])
 const SPORT_KEYS = new Set<string>([...SPORTS.map(sport => sport.key), TENNIS_SPORT_KEY])
 
 function snapOdds(value: string | null): number | undefined {
@@ -92,7 +92,8 @@ export function readBoardLink(search: string): BoardLinkState {
   if (live === '1') state.live = true
 
   const sort = params.get('sort')
-  if (sort && SORTS.has(sort as BoardSortField)) state.sort = sort as BoardSortField
+  if (sort === 'book') state.sort = 'odds'
+  else if (sort && SORTS.has(sort as BoardSortField)) state.sort = sort as BoardSortField
 
   const dir = params.get('dir')
   if (dir === 'asc' || dir === 'desc') state.dir = dir
