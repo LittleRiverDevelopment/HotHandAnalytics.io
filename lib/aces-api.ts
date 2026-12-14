@@ -446,6 +446,13 @@ export function tennisShopCacheAge(key: string, now = Date.now(), storage?: Shop
   return Math.max(0, now - hit.at)
 }
 
+/** Tennis rows already saved for this key. Reads the browser cache and does not call Aces. */
+export function peekTennisShopRows(key: string, now = Date.now(), storage?: ShopStore): LineDiscrepancy[] | null {
+  const hit = readShopCache(key.trim(), now, shopStore(storage))
+  if (!hit) return null
+  return hit.rows
+}
+
 function tournamentJobs(tours: AcesSchedule[]): { jobs: TournamentJob[]; skipped: number } {
   const map = new Map<string, TournamentJob>()
   let skipped = 0

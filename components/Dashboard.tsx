@@ -25,6 +25,7 @@ import {
   ChevronRight,
   FlaskConical,
   Bookmark,
+  Table2,
 } from 'lucide-react'
 import LineDiscrepancyTable from './LineDiscrepancy'
 import EVCalculator from './EVCalculator'
@@ -37,6 +38,7 @@ import BetTracker from './BetTracker'
 import BankrollSimulator from './BankrollSimulator'
 import ShapeModel from './ShapeModel'
 import Watchlist from './Watchlist'
+import FullOdds from './FullOdds'
 import { syncWatchlist } from '@/lib/use-watchlist'
 import ExchangeDeltaBoard from './ExchangeDelta'
 import MobileBottomNav from './MobileBottomNav'
@@ -65,7 +67,10 @@ import Settings from './Settings'
 import AccountAuth from './AccountAuth'
 import { useAuthSession } from './AuthSession'
 
-type Tab = 'ev' | 'discrepancies' | 'arbitrage' | 'overview' | 'bonus' | 'analytics' | 'props' | 'tracker' | 'simulator' | 'exchanges' | 'model' | 'watchlist'
+type Tab = 'ev' | 'discrepancies' | 'arbitrage' | 'overview' | 'bonus' | 'analytics' | 'props' | 'tracker' | 'simulator' | 'exchanges' | 'model' | 'watchlist' | 'odds'
+
+/** Tabs that paint the pulled board. Odds reads the browser cache on its own. */
+const BOARD_PULL_TABS: readonly Tab[] = ['ev', 'discrepancies', 'arbitrage', 'overview', 'bonus', 'analytics', 'exchanges']
 
 function formatCacheAge(ms: number): string {
   const minutes = Math.floor(ms / 60000)
@@ -236,6 +241,10 @@ export default function Dashboard() {
   const [altGames, setAltGames] = useState(0)
   const [altLoading, setAltLoading] = useState(false)
   const loadGenRef = useRef(0)
+  const activeTabRef = useRef(activeTab)
+  activeTabRef.current = activeTab
+  const hydratedSportRef = useRef<BoardSportKey | null>(null)
+  const [boardLoadNonce, setBoardLoadNonce] = useState(0)
   const rawEventsRef = useRef<OddsEvent[]>([])
   const scoresRef = useRef<ScoreEvent[]>([])
   const sportForScoresRef = useRef<BoardSportKey>(selectedSport)
@@ -444,6 +453,13 @@ export default function Dashboard() {
   }, [selectedSport, includeAltLines])
 
   useEffect(() => {
+    void boardLoadNonce
+    if (activeTabRef.current === 'odds') {
+      loadGenRef.current += 1
+      setIsLoading(false)
+      return
+    }
+    hydratedSportRef.current = selectedSport
     if (selectedSport === TENNIS_SPORT_KEY) {
       const key = readAcesApiKey().key
       const cached = key ? tennisShopCacheAge(key) !== null : false
@@ -480,7 +496,13 @@ export default function Dashboard() {
       setIsLoading(false)
       setIsLive(false)
     }
-  }, [selectedSport, loadData])
+  }, [selectedSport, loadData, boardLoadNonce])
+
+  useEffect(() => {
+    if (activeTab === 'odds' || !BOARD_PULL_TABS.includes(activeTab)) return
+    if (hydratedSportRef.current === selectedSport) return
+    setBoardLoadNonce(nonce => nonce + 1)
+  }, [activeTab, selectedSport])
 
   useEffect(() => {
     if (!ready) return
@@ -557,6 +579,7 @@ export default function Dashboard() {
     { id: 'arbitrage', label: 'Arbitrage', icon: Scale },
     { id: 'model', label: 'Model', icon: Target },
     { id: 'watchlist', label: 'Watchlist', icon: Bookmark },
+    { id: 'odds', label: 'Odds', icon: Table2 },
     { id: 'tracker', label: 'Bet Tracker', icon: History },
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'bonus', label: 'Bonus', icon: Gift },
@@ -566,7 +589,7 @@ export default function Dashboard() {
     { id: 'simulator', label: 'Bankroll', icon: Dice5 },
   ] as const
   const primaryTabs = tabs.filter(tab => (
-    tab.id === 'discrepancies' || tab.id === 'ev' || tab.id === 'arbitrage' || tab.id === 'model' || tab.id === 'watchlist' || tab.id === 'tracker'
+    tab.id === 'discrepancies' || tab.id === 'ev' || tab.id === 'arbitrage' || tab.id === 'model' || tab.id === 'watchlist' || tab.id === 'odds' || tab.id === 'tracker'
   ))
   const labTabs = tabs.filter(tab => (
     tab.id === 'overview' || tab.id === 'bonus' || tab.id === 'analytics' || tab.id === 'exchanges' || tab.id === 'props' || tab.id === 'simulator'
@@ -774,6 +797,18 @@ export default function Dashboard() {
               exit={{ opacity: 0, y: -20 }}
             >
               <Watchlist />
+            </motion.div>
+          )}
+
+          {activeTab === 'odds' && (
+            <motion.div
+              key="odds"
+              role="tabpanel"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+            >
+              <FullOdds sportKey={selectedSport} sportTitle={sportTitle} scores={scores} />
             </motion.div>
           )}
 
