@@ -9,6 +9,7 @@ import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
 import {
   filterFullOddsGames,
   formatQuotePoint,
+  fullOddsTakeTarget,
   missingCacheMessage,
   readCachedFullOdds,
   type FullOddsBook,
@@ -18,7 +19,7 @@ import {
   type FullOddsQuote,
 } from '@/lib/full-odds'
 import { formatOdds } from '@/lib/odds-utils'
-import type { BoardSportKey, ScoreEvent } from '@/lib/types'
+import { TENNIS_SPORT_KEY, type BoardSportKey, type ScoreEvent } from '@/lib/types'
 
 const MARKETS: { id: FullOddsMarketFilter; label: string }[] = [
   { id: 'all', label: 'All markets' },
@@ -67,11 +68,10 @@ function PriceBits({
   market,
   best,
 }: {
-  quote: FullOddsQuote | undefined
+  quote: FullOddsQuote
   market: FullOddsMarket
   best: boolean
 }) {
-  if (!quote) return <span className="text-slate-600">—</span>
   return (
     <div className="leading-tight">
       <div className={`odds-badge text-sm ${best ? 'text-green-400 font-semibold' : 'text-slate-200'}`}>
@@ -84,8 +84,58 @@ function PriceBits({
   )
 }
 
+function BookName({ book, link, tennis }: { book: FullOddsBook; link?: string; tennis: boolean }) {
+  const target = fullOddsTakeTarget({ bookKey: book.bookKey, book: book.book, link, tennis })
+  return (
+    <span className="inline-flex items-center gap-1 min-w-0">
+      <span className="truncate">{book.book}</span>
+      {target.take && <BookOpenLink bookTitle={book.book} deepLink={target.link} />}
+    </span>
+  )
+}
+
+function TakePrice({
+  book,
+  quote,
+  market,
+  side,
+  best,
+  tennis,
+  surface,
+}: {
+  book: FullOddsBook
+  quote: FullOddsQuote | undefined
+  market: FullOddsMarket
+  side: string
+  best: boolean
+  tennis: boolean
+  surface: 'table' | 'card'
+}) {
+  if (!quote) return <span className="text-slate-600">—</span>
+  const bits = <PriceBits quote={quote} market={market} best={best} />
+  const target = fullOddsTakeTarget({
+    bookKey: book.bookKey,
+    book: book.book,
+    link: quote.link,
+    tennis,
+  })
+  if (!target.take) return bits
+  return (
+    <BookOpenLink
+      bookTitle={book.book}
+      deepLink={target.link}
+      preserveColor
+      testId={`odds-take-${surface}-${book.bookKey}-${market}-${side}`}
+      className="flex-col"
+    >
+      {bits}
+    </BookOpenLink>
+  )
+}
+
 function GameTable({ game, scores }: { game: FullOddsGame; scores?: ScoreEvent[] }) {
   const markets = shownMarkets(game)
+  const tennis = game.sportKey === TENNIS_SPORT_KEY
   const score = findScoreForGame(scores, game.id, game.homeTeam, game.awayTeam, game.commenceTime)
   const columns = markets.flatMap(market => game.sides[market].map(side => ({ market, side })))
 
@@ -130,17 +180,22 @@ function GameTable({ game, scores }: { game: FullOddsGame; scores?: ScoreEvent[]
             {game.books.map(book => (
               <tr key={book.bookKey} className="table-row">
                 <td className="py-2.5 px-4 text-sm text-slate-200 whitespace-nowrap">
-                  <span className="inline-flex items-center gap-1">
-                    <span>{book.book}</span>
-                    <BookOpenLink bookTitle={book.book} deepLink={book.link} />
-                  </span>
+                  <BookName book={book} link={book.link} tennis={tennis} />
                 </td>
                 {columns.map(column => {
                   const quote = book[column.market][column.side.key]
                   const best = quote !== undefined && quote.price === bestPrice(game.books, column.market, column.side.key)
                   return (
                     <td key={`${book.bookKey}-${column.market}-${column.side.key}`} className="py-2.5 px-2 text-center border-l border-slate-800/80">
-                      <PriceBits quote={quote} market={column.market} best={best} />
+                      <TakePrice
+                        book={book}
+                        quote={quote}
+                        market={column.market}
+                        side={column.side.key}
+                        best={best}
+                        tennis={tennis}
+                        surface="table"
+                      />
                     </td>
                   )
                 })}
@@ -155,6 +210,7 @@ function GameTable({ game, scores }: { game: FullOddsGame; scores?: ScoreEvent[]
 
 function GameCards({ game, scores }: { game: FullOddsGame; scores?: ScoreEvent[] }) {
   const markets = shownMarkets(game)
+  const tennis = game.sportKey === TENNIS_SPORT_KEY
   const score = findScoreForGame(scores, game.id, game.homeTeam, game.awayTeam, game.commenceTime)
 
   return (
@@ -184,10 +240,17 @@ function GameCards({ game, scores }: { game: FullOddsGame; scores?: ScoreEvent[]
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1 text-xs text-slate-400">
-                        <span className="truncate">{book.book}</span>
-                        <BookOpenLink bookTitle={book.book} deepLink={quote.link || book.link} />
+                        <BookName book={book} link={quote.link} tennis={tennis} />
                       </div>
-                      <PriceBits quote={quote} market={market} best={best} />
+                      <TakePrice
+                        book={book}
+                        quote={quote}
+                        market={market}
+                        side={side.key}
+                        best={best}
+                        tennis={tennis}
+                        surface="card"
+                      />
                     </div>
                   )
                 })}
