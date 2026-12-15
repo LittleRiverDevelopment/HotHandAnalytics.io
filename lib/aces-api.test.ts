@@ -16,6 +16,7 @@ import {
   fetchAcesSchedule,
   loadTennisLineShop,
   loadUpcomingTennis,
+  peekTennisCreditsRemaining,
   parseAcesOdds,
   parseAcesSchedule,
   tennisMoneylineRows,
@@ -366,6 +367,10 @@ test('line shop loads each tournament once, caches it, and stops when credits ru
   const cachedRaw = store.getItem(ACES_SHOP_CACHE_KEY) || ''
   assert.equal(cachedRaw.includes('synthetic-aces-secret'), false)
   assert.equal(tennisShopCacheAge('synthetic-aces-secret', now + 1000, store), 1000)
+  assert.equal(peekTennisCreditsRemaining('synthetic-aces-secret', store), 0)
+  assert.equal(tennisShopCacheAge('synthetic-aces-secret', now + 31 * 60 * 1000, store), null)
+  assert.equal(peekTennisCreditsRemaining('synthetic-aces-secret', store), 0)
+  assert.equal(calls.length, 4)
 
   const second = await loadTennisLineShop({
     key: 'synthetic-aces-secret',

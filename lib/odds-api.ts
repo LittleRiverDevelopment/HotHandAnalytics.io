@@ -254,6 +254,24 @@ export function peekCachedOdds(sport: string): OddsEvent[] | null {
   return getCacheEntry(oddsCacheKey(sport, ['h2h', 'spreads', 'totals']))?.data ?? null
 }
 
+function newerRemaining(
+  best: { at: number; remaining: number } | null,
+  entry: { timestamp?: number; remainingRequests?: number } | null | undefined,
+): { at: number; remaining: number } | null {
+  if (!entry || typeof entry.remainingRequests !== 'number' || !Number.isFinite(entry.remainingRequests)) return best
+  const at = typeof entry.timestamp === 'number' && Number.isFinite(entry.timestamp) ? entry.timestamp : 0
+  if (!best || at >= best.at) return { at, remaining: entry.remainingRequests }
+  return best
+}
+
+/** Newest Odds API balance already stored on this browser. Does not call The Odds API. */
+export function peekLatestRemainingRequests(): number | null {
+  let best: { at: number; remaining: number } | null = null
+  for (const entry of Object.values(getCache())) best = newerRemaining(best, entry)
+  for (const entry of Object.values(getAltCache())) best = newerRemaining(best, entry)
+  return best ? best.remaining : null
+}
+
 export interface ApiResponse<T> {
   data: T | null
   error: string | null

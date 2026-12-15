@@ -50,7 +50,7 @@ import { withExchangeTakerPricesList } from '@/lib/exchange-fees'
 import { PLAYER_GAMELOG_PLAYERS } from '@/lib/player-gamelogs'
 import { readBoardLink, replaceBoardLink } from '@/lib/board-link'
 import { readAcesApiKey } from '@/lib/admin-settings'
-import { ACES_MAX_ODDS_CALLS, ACES_ODDS_CREDITS, ACES_SCHEDULE_DAYS, ACES_UPCOMING_CREDITS, loadTennisLineShop, tennisShopCacheAge } from '@/lib/aces-api'
+import { ACES_MAX_ODDS_CALLS, ACES_ODDS_CREDITS, ACES_SCHEDULE_DAYS, ACES_UPCOMING_CREDITS, loadTennisLineShop, peekTennisCreditsRemaining, tennisShopCacheAge } from '@/lib/aces-api'
 import {
   fetchOddsClient,
   fetchScoresClient,
@@ -58,6 +58,7 @@ import {
   getCacheAge,
   hasCachedData,
   peekCachedOdds,
+  peekLatestRemainingRequests,
   attachAltLines,
   getIncludeAltLines,
   setIncludeAltLines,
@@ -224,6 +225,16 @@ export default function Dashboard() {
   const [isLive, setIsLive] = useState(false)
   const [isCached, setIsCached] = useState(false)
   const [remainingRequests, setRemainingRequests] = useState<number | null>(null)
+  const [remainingKind, setRemainingKind] = useState<'odds' | 'aces' | null>(null)
+  const noteOddsCredits = (value: number | undefined) => {
+    if (value === undefined) return
+    setRemainingRequests(value)
+    setRemainingKind('odds')
+  }
+  const noteAcesCredits = (value: number | null) => {
+    setRemainingRequests(value)
+    setRemainingKind(value === null ? null : 'aces')
+  }
   const [error, setError] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const closeSettings = useCallback(() => setShowSettings(false), [])
@@ -301,7 +312,7 @@ export default function Dashboard() {
       setArbs([])
       setDiscrepancies([])
       setAltGames(0)
-      setRemainingRequests(null)
+      noteAcesCredits(null)
       try {
         const saved = readAcesApiKey()
         if (!saved.key) {
@@ -317,7 +328,7 @@ export default function Dashboard() {
           setIsLive(false)
           setIsCached(false)
           setCacheAge(null)
-          setRemainingRequests(result.creditsRemaining)
+          noteAcesCredits(result.creditsRemaining)
           setError(result.error)
           return
         }
@@ -326,7 +337,7 @@ export default function Dashboard() {
         setIsCached(result.cached)
         setCacheAge(result.cached ? Math.max(0, Date.now() - result.at) : 0)
         setLastUpdated(new Date(result.at))
-        setRemainingRequests(result.creditsRemaining)
+        noteAcesCredits(result.creditsRemaining)
         setError(result.rows.length === 0
           ? (result.notice || 'No upcoming tennis prices in the next 3 days.')
           : (result.notice || null))
@@ -361,9 +372,7 @@ export default function Dashboard() {
         if (scoresResult.data) {
           scoresRef.current = scoresResult.data
           setScores(scoresResult.data)
-          if (scoresResult.remainingRequests !== undefined) {
-            setRemainingRequests(scoresResult.remainingRequests)
-          }
+          noteOddsCredits(scoresResult.remainingRequests)
           if (rawEventsRef.current.length > 0) {
             publishBoard(undefined, scoresResult.data, { scoresOnly: true })
           }
@@ -403,9 +412,7 @@ export default function Dashboard() {
       if (result.error) setError(result.error)
       setIsLive(!!result.data)
       setIsCached(result.cached || false)
-      if (result.remainingRequests !== undefined) {
-        setRemainingRequests(result.remainingRequests)
-      }
+      noteOddsCredits(result.remainingRequests)
       setCacheAge(getCacheAge(selectedSport))
 
       const eventData = prepEvents(result.data || withExchangeTakerPricesList(MOCK_EVENTS))
@@ -430,9 +437,7 @@ export default function Dashboard() {
       if (alt) {
         publishBoard(alt.events, scoresRef.current)
         setAltGames(alt.altGames)
-        if (alt.remainingRequests !== undefined) {
-          setRemainingRequests(alt.remainingRequests)
-        }
+        noteOddsCredits(alt.remainingRequests)
       }
     } catch {
       if (loadId !== loadGenRef.current) return
@@ -478,7 +483,7 @@ export default function Dashboard() {
         setEvents([])
         setScores([])
         setError(null)
-        setRemainingRequests(null)
+        noteAcesCredits(null)
       }
       return
     }
@@ -565,7 +570,7 @@ export default function Dashboard() {
     setBatchNote(result.stopReason ? `${result.stopReason}. ${summary}` : summary)
     setAllShopPulled(true)
     setLastUpdated(new Date())
-    if (result.remainingRequests !== undefined) setRemainingRequests(result.remainingRequests)
+    noteOddsCredits(result.remainingRequests)
     if (hasCachedData(selectedSport)) await loadData(false)
   }, [loadData, selectedSport, signedIn])
 
@@ -600,6 +605,15 @@ export default function Dashboard() {
 
   const sportTitle = BOARD_SPORTS.find(s => s.key === selectedSport)?.title || selectedSport
   const tennisSelected = selectedSport === TENNIS_SPORT_KEY
+  const sessionCredit = remainingRequests !== null && remainingKind === (tennisSelected ? 'aces' : 'odds')
+    ? remainingRequests
+    : null
+  const storedCredit = tennisSelected
+    ? peekTennisCreditsRemaining(readAcesApiKey().key)
+    : peekLatestRemainingRequests()
+  const creditValue = sessionCredit ?? storedCredit
+  const creditShort = tennisSelected ? 'credits' : 'API left'
+  const creditLong = tennisSelected ? 'credits left' : 'API calls left'
   const tennisCreditNote = `Reloads tennis. The next ${ACES_SCHEDULE_DAYS} days use ${ACES_UPCOMING_CREDITS} credits for the schedule, then ${ACES_ODDS_CREDITS} credits for each tournament, up to ${ACES_MAX_ODDS_CALLS}.`
   const freshness = (
     <DataFreshnessStrip
@@ -664,6 +678,17 @@ export default function Dashboard() {
                 </h1>
                 <p className="hidden sm:block text-xs text-slate-500">Best number, better price</p>
               </div>
+              {creditValue !== null && (
+                <span
+                  data-testid="credit-balance"
+                  className="inline-flex items-center shrink-0 text-xs text-slate-500"
+                  title={creditLong}
+                >
+                  <span className="tabular-nums text-slate-300">{creditValue}</span>
+                  <span className="ml-1 sm:hidden">{creditShort}</span>
+                  <span className="ml-1 hidden sm:inline">{creditLong}</span>
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-2 min-w-0">

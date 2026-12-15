@@ -58,6 +58,32 @@ export function missingCacheMessage(sportTitle: string): string {
   return `${sportTitle} is not cached in this browser. Refresh it on Line Shop.`
 }
 
+export function isPinnacleBook(bookKey: string, bookTitle: string): boolean {
+  return bookKey.trim().toLowerCase() === 'pinnacle' || bookTitle.trim().toLowerCase() === 'pinnacle'
+}
+
+export interface FullOddsTakeTarget {
+  take: boolean
+  link?: string
+}
+
+/**
+ * A price can be taken the same way Line Shop opens a book.
+ * Pinnacle is never the bet. Tennis uses a stored book link only.
+ */
+export function fullOddsTakeTarget(input: {
+  bookKey: string
+  book: string
+  link?: string
+  tennis: boolean
+}): FullOddsTakeTarget {
+  if (isPinnacleBook(input.bookKey, input.book)) return { take: false }
+  const trimmed = input.link?.trim()
+  const link = trimmed && /^https?:\/\//i.test(trimmed) ? trimmed : undefined
+  if (input.tennis) return link ? { take: true, link } : { take: false }
+  return link ? { take: true, link } : { take: true }
+}
+
 export function formatQuotePoint(point: number, market: FullOddsMarket): string {
   if (market === 'spread' && point > 0) return `+${point}`
   return `${point}`

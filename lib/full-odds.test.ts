@@ -7,6 +7,7 @@ import {
   filterFullOddsGames,
   formatQuotePoint,
   fullOddsFromTennisRows,
+  fullOddsTakeTarget,
   missingCacheMessage,
   readCachedFullOdds,
 } from './full-odds'
@@ -173,6 +174,50 @@ function seedNba(events: OddsEvent[]) {
     [cacheKey]: { data: events, timestamp: Date.now() },
   }))
 }
+
+test('a price opens that book, pinnacle is never the bet, and tennis does not invent a link', () => {
+  const event = game()
+  event.bookmakers[0].markets[0].outcomes[0].link = 'https://sportsbook.draftkings.com/event/cache-bet'
+  const [board] = buildFullOdds([event])
+  const draftkings = board.books.find(book => book.bookKey === 'draftkings')
+  const pinnacle = board.books.find(book => book.bookKey === 'pinnacle')
+  assert.equal(draftkings?.moneyline['Cache Guests'].link, 'https://sportsbook.draftkings.com/event/cache-bet')
+  assert.deepEqual(fullOddsTakeTarget({
+    bookKey: 'draftkings',
+    book: 'DraftKings',
+    link: draftkings?.moneyline['Cache Guests'].link,
+    tennis: false,
+  }), { take: true, link: 'https://sportsbook.draftkings.com/event/cache-bet' })
+  assert.deepEqual(fullOddsTakeTarget({
+    bookKey: 'fanduel',
+    book: 'FanDuel',
+    tennis: false,
+  }), { take: true })
+  assert.deepEqual(fullOddsTakeTarget({
+    bookKey: 'pinnacle',
+    book: 'Pinnacle',
+    link: 'https://www.pinnacle.com/en/event',
+    tennis: false,
+  }), { take: false })
+  assert.equal(pinnacle?.bookKey, 'pinnacle')
+  assert.deepEqual(fullOddsTakeTarget({
+    bookKey: 'betmgm',
+    book: 'BetMGM',
+    tennis: true,
+  }), { take: false })
+  assert.deepEqual(fullOddsTakeTarget({
+    bookKey: 'betmgm',
+    book: 'BetMGM',
+    link: 'not a url',
+    tennis: true,
+  }), { take: false })
+  assert.deepEqual(fullOddsTakeTarget({
+    bookKey: 'betmgm',
+    book: 'BetMGM',
+    link: 'https://sports.betmgm.com/event/tennis-bet',
+    tennis: true,
+  }), { take: true, link: 'https://sports.betmgm.com/event/tennis-bet' })
+})
 
 test('the featured pull stays 10 books, 3 markets, and no alt lines', () => {
   const query = featuredOddsQuery()

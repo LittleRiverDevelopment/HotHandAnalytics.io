@@ -453,6 +453,30 @@ export function peekTennisShopRows(key: string, now = Date.now(), storage?: Shop
   return hit.rows
 }
 
+function readStoredShopRecord(key: string, storage: ShopStore | null): ShopCacheRecord | null {
+  if (!storage || !key) return null
+  try {
+    const raw = storage.getItem(ACES_SHOP_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as ShopCacheRecord
+    if (!parsed || parsed.mark !== keyMark(key)) return null
+    if (!Array.isArray(parsed.rows)) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Last Aces balance saved with this key. Does not call Aces.
+ * The 30-minute price cache can expire without forgetting the balance.
+ */
+export function peekTennisCreditsRemaining(key: string, storage?: ShopStore): number | null {
+  const hit = readStoredShopRecord(key.trim(), shopStore(storage))
+  if (!hit || typeof hit.creditsRemaining !== 'number' || !Number.isFinite(hit.creditsRemaining)) return null
+  return hit.creditsRemaining
+}
+
 function tournamentJobs(tours: AcesSchedule[]): { jobs: TournamentJob[]; skipped: number } {
   const map = new Map<string, TournamentJob>()
   let skipped = 0
