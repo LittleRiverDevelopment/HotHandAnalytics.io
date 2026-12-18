@@ -5,7 +5,9 @@ import { Scale, TrendingUp, Zap, AlertTriangle, ArrowUpDown, Download } from 'lu
 import { ArbitrageOpportunity, ScoreEvent } from '@/lib/types'
 import { formatOdds } from '@/lib/odds-utils'
 import { format } from 'date-fns'
+import { storedHttpsLink } from '@/lib/arb-fill'
 import BookOpenLink from './BookOpenLink'
+import FillArbitrageButton from './FillArbitrageButton'
 import LiveScoreBadge, { findScoreForGame, isLiveGame, StartTime } from './LiveScore'
 import AltLineBadge from './AltLineBadge'
 import { downloadCsv, arbitrageToCsvRows } from '@/lib/csv-export'
@@ -19,6 +21,11 @@ interface Props {
 }
 
 type SortField = 'profit' | 'confidence' | 'game' | 'time' | 'book'
+
+function fillTestId(arb: ArbitrageOpportunity): string {
+  const sides = arb.legs.map(leg => leg.selection).join('|')
+  return `fill-arb-${arb.eventId}-${arb.market}-${sides}`
+}
 
 export default function ArbitrageFinder({ arbs, scores }: Props) {
   const [sortField, setSortField] = useState<SortField>('profit')
@@ -200,9 +207,14 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
                     <span className="text-cyan-400 mono text-xs shrink-0">
                       ${((stakeTotal * leg.stakePercent) / 100).toFixed(0)}
                     </span>
-                    <BookOpenLink bookTitle={leg.book} deepLink={leg.deepLink} />
+                    {storedHttpsLink(leg.deepLink) && (
+                      <BookOpenLink bookTitle={leg.book} deepLink={leg.deepLink} />
+                    )}
                   </div>
                 ))}
+              </div>
+              <div className="mt-2">
+                <FillArbitrageButton legs={arb.legs} testId={fillTestId(arb)} />
               </div>
             </div>
           )
@@ -305,12 +317,15 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
                               <span className="px-2 py-0.5 bg-slate-800 rounded text-xs shrink-0">
                                 {leg.book}
                               </span>
-                              <BookOpenLink bookTitle={leg.book} deepLink={leg.deepLink} stopPropagation />
+                              {storedHttpsLink(leg.deepLink) && (
+                                <BookOpenLink bookTitle={leg.book} deepLink={leg.deepLink} stopPropagation />
+                              )}
                               <span className="text-cyan-400 mono text-xs ml-auto shrink-0">
                                 ${((stakeTotal * leg.stakePercent) / 100).toFixed(2)}
                               </span>
                             </div>
                           ))}
+                          <FillArbitrageButton legs={arb.legs} testId={fillTestId(arb)} />
                         </div>
                       </td>
                       <td className="py-3 px-4 text-center">

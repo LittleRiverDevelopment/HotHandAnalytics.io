@@ -89,50 +89,6 @@ export function formatQuotePoint(point: number, market: FullOddsMarket): string 
   return `${point}`
 }
 
-export interface BothSideFill {
-  market: FullOddsMarket
-  urls: [string, string]
-}
-
-/**
- * One desktop click opens both sides at one book. Each side needs its own
- * http link, and the two links have to differ so the second bet is not the
- * same page. Pinnacle is never filled. A market with a draw is not a pair.
- */
-export function bothSideFills(
-  book: FullOddsBook,
-  sides: FullOddsGame['sides'],
-  markets: FullOddsMarket[],
-  tennis: boolean
-): BothSideFill[] {
-  const fills: BothSideFill[] = []
-  for (const market of markets) {
-    const pair = sides[market]
-    if (pair.length !== 2) continue
-    const urls: string[] = []
-    for (const side of pair) {
-      const quote = book[market][side.key]
-      const target = quote
-        ? fullOddsTakeTarget({
-          bookKey: book.bookKey,
-          book: book.book,
-          link: quote.link,
-          tennis,
-        })
-        : { take: false as const }
-      if (!target.take || !target.link) {
-        urls.length = 0
-        break
-      }
-      urls.push(target.link)
-    }
-    if (urls.length === 2 && urls[0] !== urls[1]) {
-      fills.push({ market, urls: [urls[0], urls[1]] })
-    }
-  }
-  return fills
-}
-
 function blankBook(bookKey: string, book: string, link?: string): FullOddsBook {
   return { bookKey, book, link, moneyline: {}, spread: {}, total: {} }
 }
