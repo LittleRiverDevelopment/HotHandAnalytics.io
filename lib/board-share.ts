@@ -458,3 +458,143 @@ export async function downloadBoardShare(spec: BoardShareSpec, filename: string)
   link.remove()
   URL.revokeObjectURL(url)
 }
+
+/** One row, wide enough to read in a message and short enough to send as that row. */
+export const EDGE_SHARE_SIZE = { width: 1200, height: 400, label: 'Send this row 1200×400' } as const
+
+export interface EdgeShareSpec {
+  width: number
+  height: number
+  matchup: string
+  marketLabel: string
+  takeLabel: string
+  edgeLabel: string
+  fairLabel: string
+  timestampLabel: string
+}
+
+export function buildEdgeShareSpec(input: {
+  awayTeam: string
+  homeTeam: string
+  market: string
+  selection: string
+  odds: number
+  book: string
+  fairOdds: number
+  edgeCents: number
+  pricedAt: Date
+}): EdgeShareSpec {
+  return {
+    width: EDGE_SHARE_SIZE.width,
+    height: EDGE_SHARE_SIZE.height,
+    matchup: `${input.awayTeam} @ ${input.homeTeam}`,
+    marketLabel: `${input.market} · ${input.selection}`,
+    takeLabel: `Take ${input.book} ${formatOdds(input.odds)}`,
+    edgeLabel: `${input.edgeCents.toFixed(1)}¢ edge`,
+    fairLabel: `Pinnacle fair ${formatOdds(input.fairOdds)}`,
+    timestampLabel: `Prices as of ${formatShareTimestamp(input.pricedAt)}`,
+  }
+}
+
+export function edgeShareFileName(pricedAt: Date): string {
+  const stamp = pricedAt.toISOString().slice(0, 16).replace(/[:-]/g, '').replace('T', '-')
+  return `hot-hand-one-row-${stamp}.png`
+}
+
+/** One sendable row: the price, the cents, and the book. Hot Hand mark and the site URL only. */
+export function drawEdgeShare(ctx: ShareDrawContext, spec: EdgeShareSpec) {
+  const { width, height } = spec
+  const pad = 32
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'top'
+  ctx.fillStyle = '#0a0b0f'
+  ctx.fillRect(0, 0, width, height)
+
+  const mark = 72
+  drawHotHandMark(ctx, pad, 24, mark)
+  const brandX = pad + mark + 16
+  const rightX = Math.round(width * 0.48)
+  drawFitted(ctx, HOT_HAND_NAME, brandX, 40, rightX - brandX - 16, '700 40px Inter, system-ui, sans-serif', '#f8fafc')
+
+  const rightW = width - pad - rightX
+  drawFitted(ctx, 'Best price vs Pinnacle fair', rightX, 28, rightW, '700 28px Inter, system-ui, sans-serif', '#f8fafc')
+  drawFitted(ctx, 'Same number, vig removed', rightX, 64, rightW, '500 18px Inter, system-ui, sans-serif', '#cbd5e1')
+  drawFitted(ctx, spec.timestampLabel, rightX, 90, rightW, '600 16px Inter, system-ui, sans-serif', '#e2e8f0')
+
+  ctx.fillStyle = '#22c55e'
+  ctx.fillRect(pad, 124, width - pad * 2, 3)
+
+  const footerH = 56
+  const cardY = 144
+  const cardH = height - footerH - cardY
+  ctx.fillStyle = '#12141a'
+  roundRect(ctx, pad, cardY, width - pad * 2, cardH, 16)
+  ctx.fill()
+
+  const innerX = pad + 28
+  const innerW = width - pad * 2 - 56
+  let cursor = cardY + 28
+  drawFitted(ctx, spec.matchup, innerX, cursor, innerW, '700 40px Inter, system-ui, sans-serif', '#f8fafc')
+  cursor += 52
+  drawFitted(ctx, spec.marketLabel, innerX, cursor, innerW, '500 24px Inter, system-ui, sans-serif', '#94a3b8')
+  cursor += 44
+
+  const pillFont = '700 32px Inter, system-ui, sans-serif'
+  ctx.font = pillFont
+  const take = fitText(value => ctx.measureText(value).width, spec.takeLabel, innerW - 24)
+  const takeWidth = ctx.measureText(take).width
+  const pillW = Math.min(takeWidth + 28, innerW)
+  const pillH = 52
+  ctx.fillStyle = '#14532d'
+  roundRect(ctx, innerX, cursor, pillW, pillH, 10)
+  ctx.fill()
+  ctx.font = pillFont
+  ctx.fillStyle = '#4ade80'
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'top'
+  ctx.fillText(take, innerX + 14, cursor + 10)
+
+  const metaX = innerX + pillW + 24
+  const metaW = Math.max(40, innerX + innerW - metaX)
+  if (metaX < innerX + innerW - 80) {
+    drawFitted(ctx, spec.edgeLabel, metaX, cursor + 2, metaW, '700 28px Inter, system-ui, sans-serif', '#f8fafc')
+    drawFitted(ctx, spec.fairLabel, metaX, cursor + 34, metaW, '600 18px Inter, system-ui, sans-serif', '#67e8f9')
+  } else {
+    cursor += pillH + 12
+    drawFitted(ctx, spec.edgeLabel, innerX, cursor, innerW, '700 28px Inter, system-ui, sans-serif', '#f8fafc')
+    cursor += 34
+    drawFitted(ctx, spec.fairLabel, innerX, cursor, innerW, '600 18px Inter, system-ui, sans-serif', '#67e8f9')
+  }
+
+  const footerY = height - footerH + 10
+  drawHotHandMark(ctx, pad, footerY, 32)
+  drawFitted(
+    ctx,
+    `${HOT_HAND_NAME}  ·  ${HOT_HAND_URL}`,
+    pad + 44,
+    footerY + 4,
+    width - pad * 2 - 44,
+    '600 20px Inter, system-ui, sans-serif',
+    '#e2e8f0'
+  )
+}
+
+export async function downloadEdgeShare(spec: EdgeShareSpec, filename: string): Promise<void> {
+  const canvas = document.createElement('canvas')
+  canvas.width = spec.width
+  canvas.height = spec.height
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Could not build the image')
+  drawEdgeShare(context, spec)
+  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
+  if (!blob) throw new Error('Could not build the image')
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.rel = 'noopener'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}

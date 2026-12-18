@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, Fragment } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpDown, TrendingUp, AlertCircle, ChevronDown, ChevronUp, Download } from 'lucide-react'
-import { LineDiscrepancy as LineDiscrepancyType, ScoreEvent, SPORTS, type BoardSportKey } from '@/lib/types'
+import { LineDiscrepancy as LineDiscrepancyType, OddsEvent, ScoreEvent, SPORTS, type BoardSportKey } from '@/lib/types'
 import { readBoardLink, replaceBoardLink, type BoardLinkState, type BoardMarketFilter } from '@/lib/board-link'
 import ShareBoard from './ShareBoard'
 import { LINE_SHOP_ODDS_CEILING, LINE_SHOP_ODDS_FLOOR, bestOddsInSliderRange, formatOdds } from '@/lib/odds-utils'
@@ -14,7 +14,8 @@ import LiveScoreBadge, { findScoreForGame, isLiveGame, StartTime } from './LiveS
 import AltLineBadge from './AltLineBadge'
 import { downloadCsv, lineDiscrepanciesToCsvRows } from '@/lib/csv-export'
 import BookFilter, { bookOptions } from './BookFilter'
-import FairOddsTile from './FairOddsTile'
+import FairOddsTile, { BlendFairTile } from './FairOddsTile'
+import FairBeatRow from './FairBeatRow'
 import SavePickButton from './SavePickButton'
 import { pickFromLineShop } from '@/lib/pick-inputs'
 import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
@@ -35,6 +36,8 @@ interface Props {
   allSportsNote?: string | null
   sportKey?: BoardSportKey
   pricedAt?: Date
+  /** Odds already on this board. The share row does not fetch. */
+  events?: OddsEvent[]
 }
 
 type SortField = 'spread' | 'confidence' | 'game' | 'market' | 'time' | 'odds'
@@ -55,6 +58,7 @@ export default function LineDiscrepancyTable({
   allSportsNote = null,
   sportKey = 'basketball_nba',
   pricedAt,
+  events = [],
 }: Props) {
   const [sortField, setSortField] = useState<SortField>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).sort ?? 'spread')
   const [sortDirection, setSortDirection] = useState<SortDirection>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).dir ?? 'desc')
@@ -181,6 +185,7 @@ export default function LineDiscrepancyTable({
   
   return (
     <div className="space-y-4">
+      <FairBeatRow events={events} pricedAt={pricedAt ?? new Date()} />
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex flex-col gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
@@ -349,6 +354,9 @@ export default function LineDiscrepancyTable({
                 <div className="mt-3 grid grid-cols-2 gap-2" onClick={e => e.stopPropagation()}>
                   {disc.fairOdds !== undefined && (
                     <FairOddsTile odds={disc.fairOdds} point={sortedBooks[0]?.point} />
+                  )}
+                  {disc.blendFairOdds !== undefined && (
+                    <BlendFairTile odds={disc.blendFairOdds} point={sortedBooks[0]?.point} />
                   )}
                   {sortedBooks.map((row, i) => {
                     const isBest = row.odds === disc.bestOdds
@@ -567,6 +575,9 @@ export default function LineDiscrepancyTable({
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                               {disc.fairOdds !== undefined && (
                                 <FairOddsTile odds={disc.fairOdds} point={sortedBooks[0]?.point} />
+                              )}
+                              {disc.blendFairOdds !== undefined && (
+                                <BlendFairTile odds={disc.blendFairOdds} point={sortedBooks[0]?.point} />
                               )}
                               {sortedBooks.map((row, i) => {
                                 const isBest = row.odds === disc.bestOdds

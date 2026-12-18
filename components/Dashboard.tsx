@@ -26,6 +26,7 @@ import {
   FlaskConical,
   Bookmark,
   Table2,
+  Percent,
 } from 'lucide-react'
 import LineDiscrepancyTable from './LineDiscrepancy'
 import EVCalculator from './EVCalculator'
@@ -39,6 +40,7 @@ import BankrollSimulator from './BankrollSimulator'
 import ShapeModel from './ShapeModel'
 import Watchlist from './Watchlist'
 import FullOdds from './FullOdds'
+import LowHold from './LowHold'
 import { syncWatchlist } from '@/lib/use-watchlist'
 import ExchangeDeltaBoard from './ExchangeDelta'
 import MobileBottomNav from './MobileBottomNav'
@@ -68,7 +70,10 @@ import Settings from './Settings'
 import AccountAuth from './AccountAuth'
 import { useAuthSession } from './AuthSession'
 
-type Tab = 'ev' | 'discrepancies' | 'arbitrage' | 'overview' | 'bonus' | 'analytics' | 'props' | 'tracker' | 'simulator' | 'exchanges' | 'model' | 'watchlist' | 'odds'
+type Tab = 'ev' | 'discrepancies' | 'arbitrage' | 'overview' | 'bonus' | 'analytics' | 'props' | 'tracker' | 'simulator' | 'exchanges' | 'model' | 'watchlist' | 'odds' | 'hold'
+
+/** Opening these tabs only reads odds already stored in the browser. */
+const CACHE_ONLY_TABS: readonly Tab[] = ['odds', 'hold']
 
 /** Tabs that paint the pulled board. Odds reads the browser cache on its own. */
 const BOARD_PULL_TABS: readonly Tab[] = ['ev', 'discrepancies', 'arbitrage', 'overview', 'bonus', 'analytics', 'exchanges']
@@ -459,7 +464,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     void boardLoadNonce
-    if (activeTabRef.current === 'odds') {
+    if (CACHE_ONLY_TABS.includes(activeTabRef.current)) {
       loadGenRef.current += 1
       setIsLoading(false)
       return
@@ -504,7 +509,7 @@ export default function Dashboard() {
   }, [selectedSport, loadData, boardLoadNonce])
 
   useEffect(() => {
-    if (activeTab === 'odds' || !BOARD_PULL_TABS.includes(activeTab)) return
+    if (CACHE_ONLY_TABS.includes(activeTab) || !BOARD_PULL_TABS.includes(activeTab)) return
     if (hydratedSportRef.current === selectedSport) return
     setBoardLoadNonce(nonce => nonce + 1)
   }, [activeTab, selectedSport])
@@ -585,6 +590,7 @@ export default function Dashboard() {
     { id: 'model', label: 'Model', icon: Target },
     { id: 'watchlist', label: 'Watchlist', icon: Bookmark },
     { id: 'odds', label: 'Odds', icon: Table2 },
+    { id: 'hold', label: 'Low hold', icon: Percent },
     { id: 'tracker', label: 'Bet Tracker', icon: History },
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'bonus', label: 'Bonus', icon: Gift },
@@ -594,7 +600,7 @@ export default function Dashboard() {
     { id: 'simulator', label: 'Bankroll', icon: Dice5 },
   ] as const
   const primaryTabs = tabs.filter(tab => (
-    tab.id === 'discrepancies' || tab.id === 'ev' || tab.id === 'arbitrage' || tab.id === 'model' || tab.id === 'watchlist' || tab.id === 'odds' || tab.id === 'tracker'
+    tab.id === 'discrepancies' || tab.id === 'ev' || tab.id === 'arbitrage' || tab.id === 'model' || tab.id === 'watchlist' || tab.id === 'odds' || tab.id === 'hold' || tab.id === 'tracker'
   ))
   const labTabs = tabs.filter(tab => (
     tab.id === 'overview' || tab.id === 'bonus' || tab.id === 'analytics' || tab.id === 'exchanges' || tab.id === 'props' || tab.id === 'simulator'
@@ -822,6 +828,18 @@ export default function Dashboard() {
               exit={{ opacity: 0, y: -20 }}
             >
               <Watchlist />
+            </motion.div>
+          )}
+
+          {activeTab === 'hold' && (
+            <motion.div
+              key="hold"
+              role="tabpanel"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+            >
+              <LowHold sportKey={selectedSport} sportTitle={sportTitle} />
             </motion.div>
           )}
 
@@ -1077,6 +1095,7 @@ export default function Dashboard() {
                 allSportsNote={batchNote}
                 sportKey={selectedSport}
                 pricedAt={lastUpdated}
+                events={events}
               />
               )}
             </motion.div>

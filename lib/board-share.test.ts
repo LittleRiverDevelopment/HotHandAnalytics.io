@@ -8,8 +8,11 @@ import {
   SHARE_FORMATS,
   SHARE_ROW_LIMIT,
   SHARE_TYPE,
+  EDGE_SHARE_SIZE,
   buildBoardShareSpec,
+  buildEdgeShareSpec,
   drawBoardShare,
+  drawEdgeShare,
   fitText,
   formatShareTimestamp,
   layoutQuoteLabels,
@@ -269,6 +272,36 @@ test('a very long matchup is shortened inside the landscape card', () => {
   assert.ok(away)
   assert.match(away.text, /…$/)
   assert.ok(texts.some(text => text.text.includes('Polymarket US')))
+})
+
+test('one share row draws the price, the cents, and the book inside a sendable frame', () => {
+  const spec = buildEdgeShareSpec({
+    awayTeam: 'Boston Celtics',
+    homeTeam: 'Los Angeles Lakers',
+    market: 'Spread',
+    selection: 'Boston Celtics +3.5',
+    odds: 130,
+    book: 'DraftKings',
+    fairOdds: 100,
+    edgeCents: 6.521,
+    pricedAt: new Date('2026-12-18T18:00:00.000Z'),
+  })
+  assert.equal(spec.width, EDGE_SHARE_SIZE.width)
+  assert.equal(spec.height, EDGE_SHARE_SIZE.height)
+  assert.equal(spec.width, 1200)
+  assert.equal(spec.height, 400)
+  assert.equal(spec.takeLabel, 'Take DraftKings +130')
+  assert.equal(spec.edgeLabel, '6.5¢ edge')
+  const { ctx, texts } = recordingContext()
+  drawEdgeShare(ctx, spec)
+  assertInside(texts, spec.width, spec.height)
+  assert.ok(texts.some(text => text.text === HOT_HAND_NAME))
+  assert.ok(texts.some(text => text.text.includes(HOT_HAND_URL)))
+  assert.ok(texts.some(text => text.text === 'Take DraftKings +130'))
+  assert.ok(texts.some(text => text.text === '6.5¢ edge'))
+  assert.ok(texts.some(text => text.text.includes('Boston Celtics @ Los Angeles Lakers') || text.text.includes('Boston Celtics')))
+  assert.equal(texts.some(text => text.text.startsWith('Take Pinnacle')), false)
+  assert.equal(texts.some(text => /draftkings\.com|logo/i.test(text.text)), false)
 })
 
 test('timestamp includes the clock and a timezone name', () => {
