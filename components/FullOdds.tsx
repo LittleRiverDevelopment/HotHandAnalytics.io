@@ -6,7 +6,9 @@ import BookFilter, { bookOptions } from './BookFilter'
 import BookOpenLink from './BookOpenLink'
 import { StartTime, findScoreForGame } from './LiveScore'
 import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
+import FillBothSidesButton from './FillBothSidesButton'
 import {
+  bothSideFills,
   filterFullOddsGames,
   formatQuotePoint,
   fullOddsTakeTarget,
@@ -179,8 +181,19 @@ function GameTable({ game, scores }: { game: FullOddsGame; scores?: ScoreEvent[]
           <tbody className="divide-y divide-slate-800">
             {game.books.map(book => (
               <tr key={book.bookKey} className="table-row">
-                <td className="py-2.5 px-4 text-sm text-slate-200 whitespace-nowrap">
-                  <BookName book={book} link={book.link} tennis={tennis} />
+                <td className="py-2.5 px-4 text-sm text-slate-200 align-top">
+                  <div className="flex min-w-[9.5rem] flex-col items-start gap-1.5">
+                    <BookName book={book} link={book.link} tennis={tennis} />
+                    {bothSideFills(book, game.sides, markets, tennis).map(fill => (
+                      <FillBothSidesButton
+                        key={fill.market}
+                        fill={fill}
+                        book={book.book}
+                        bookKey={book.bookKey}
+                        sole={markets.length === 1}
+                      />
+                    ))}
+                  </div>
                 </td>
                 {columns.map(column => {
                   const quote = book[column.market][column.side.key]

@@ -2,6 +2,7 @@ import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readBoardLink } from './board-link'
 import {
+  bothSideFills,
   buildFullOdds,
   featuredOddsQuery,
   filterFullOddsGames,
@@ -217,6 +218,41 @@ test('a price opens that book, pinnacle is never the bet, and tennis does not in
     link: 'https://sports.betmgm.com/event/tennis-bet',
     tennis: true,
   }), { take: true, link: 'https://sports.betmgm.com/event/tennis-bet' })
+})
+
+test('fill both sides needs two different links at that book', () => {
+  const event = game()
+  const draftkingsBook = event.bookmakers[0]
+  const moneyline = draftkingsBook.markets.find(market => market.key === 'h2h')
+  assert.ok(moneyline)
+  moneyline.outcomes[0].link = 'https://sportsbook.draftkings.com/bet/guests'
+  moneyline.outcomes[1].link = 'https://sportsbook.draftkings.com/bet/hosts'
+  const spread = draftkingsBook.markets.find(market => market.key === 'spreads')
+  assert.ok(spread)
+  spread.outcomes[0].link = 'https://sportsbook.draftkings.com/bet/spread-guests'
+  spread.outcomes[1].link = 'https://sportsbook.draftkings.com/bet/spread-hosts'
+  const [board] = buildFullOdds([event])
+  const draftkings = board.books.find(book => book.bookKey === 'draftkings')
+  const pinnacle = board.books.find(book => book.bookKey === 'pinnacle')
+  const fanduel = board.books.find(book => book.bookKey === 'fanduel')
+  assert.ok(draftkings && pinnacle && fanduel)
+
+  assert.deepEqual(
+    bothSideFills(draftkings, board.sides, ['moneyline', 'spread', 'total'], false).map(fill => fill.market),
+    ['moneyline', 'spread']
+  )
+  assert.deepEqual(
+    bothSideFills(draftkings, board.sides, ['moneyline'], false)[0].urls,
+    ['https://sportsbook.draftkings.com/bet/guests', 'https://sportsbook.draftkings.com/bet/hosts']
+  )
+  assert.deepEqual(bothSideFills(pinnacle, board.sides, ['moneyline'], false), [])
+  assert.deepEqual(bothSideFills(fanduel, board.sides, ['moneyline'], false), [])
+
+  moneyline.outcomes[1].link = moneyline.outcomes[0].link
+  const [sameLink] = buildFullOdds([event])
+  const sameBook = sameLink.books.find(book => book.bookKey === 'draftkings')
+  assert.ok(sameBook)
+  assert.deepEqual(bothSideFills(sameBook, sameLink.sides, ['moneyline'], false), [])
 })
 
 test('the featured pull stays 10 books, 3 markets, and no alt lines', () => {
