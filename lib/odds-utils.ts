@@ -530,6 +530,108 @@ export function computeEVConfidence(evPercent: number, kellyCriterion: number): 
   return Math.round(Math.min(100, edgeScore + kellyScore))
 }
 
+/**
+ * Equal-weight no-vig probability from every cached book that quotes both sides.
+ * Pinnacle stays out so this can sit next to the Pinnacle fair tile.
+ */
+function blendFairByKey(event: OddsEvent, kind: MarketKind): Map<string, number> {
+  const samples = new Map<string, number[]>()
+  for (const bookmaker of event.bookmakers) {
+    if (!isColoradoBook(bookmaker.key)) continue
+    const lines = collectQuotedLines(bookmaker, kind)
+    for (const line of lines) {
+      const opposing = getOpposingQuotedLine(kind, lines, line)
+      if (!opposing) continue
+      const key = outcomeKey(line.name, line.point)
+      const bucket = samples.get(key) ?? []
+      bucket.push(calculateNoVigFromPair(line.price, opposing.price)[0])
+      samples.set(key, bucket)
+    }
+  }
+  const fair = new Map<string, number>()
+  for (const [key, probs] of samples) {
+    if (probs.length < 2) continue
+    const mean = probs.reduce((sum, value) => sum + value, 0) / probs.length
+    if (mean > 0 && mean < 1) fair.set(key, mean)
+  }
+  return fair
+}
+
+export interface FairBeat {
+  eventId: string
+  awayTeam: string
+  homeTeam: string
+  commenceTime: string
+  market: string
+  selection: string
+  odds: number
+  book: string
+  link?: string
+  fairOdds: number
+  /** Cents of implied probability versus Pinnacle with the vig removed. */
+  edgeCents: number
+  point?: number
+}
+
+export function formatEdgeCents(cents: number): string {
+  return `${cents.toFixed(1)}¢`
+}
+
+/** The same-number price with the most cents versus Pinnacle no-vig. Pinnacle is never the bet. */
+export function findBestFairBeat(events: OddsEvent[]): FairBeat | null {
+  let best: FairBeat | null = null
+  for (const event of events) {
+    const pinnacle = event.bookmakers.find(book => book.key.toLowerCase() === PINNACLE_BOOK_KEY)
+    if (!pinnacle) continue
+    for (const kind of MARKET_KINDS) {
+      const pinnacleLines = collectQuotedLines(pinnacle, kind)
+      for (const bookmaker of event.bookmakers) {
+        if (!isColoradoBook(bookmaker.key)) continue
+        for (const line of collectQuotedLines(bookmaker, kind)) {
+          const key = outcomeKey(line.name, line.point)
+          const pin = pinnacleLines.find(item => outcomeKey(item.name, item.point) === key)
+          if (!pin) continue
+          const opposing = getOpposingQuotedLine(kind, pinnacleLines, pin)
+          if (!opposing) continue
+          if (
+            pin.lastUpdate &&
+            line.lastUpdate &&
+            isUnusablePinnacle(pin.lastUpdate, line.lastUpdate, event.commence_time)
+          ) continue
+          const fairProb = calculateNoVigFromPair(pin.price, opposing.price)[0]
+          const edgeCents = (fairProb - impliedProbability(line.price)) * 100
+          if (!(edgeCents > 0)) continue
+          const candidate: FairBeat = {
+            eventId: event.id,
+            awayTeam: event.away_team,
+            homeTeam: event.home_team,
+            commenceTime: event.commence_time,
+            market: marketKindLabel(kind),
+            selection: formatSelectionLabel(line.name, line.point, kind),
+            odds: line.price,
+            book: bookmaker.title,
+            ...(line.link ? { link: line.link } : {}),
+            fairOdds: decimalToAmerican(1 / fairProb),
+            edgeCents,
+            ...(line.point !== undefined ? { point: line.point } : {}),
+          }
+          if (
+            !best ||
+            edgeCents > best.edgeCents ||
+            (edgeCents === best.edgeCents && (
+              line.price > best.odds ||
+              (line.price === best.odds && bookmaker.title.localeCompare(best.book) < 0)
+            ))
+          ) {
+            best = candidate
+          }
+        }
+      }
+    }
+  }
+  return best
+}
+
 export function findLineDiscrepancies(events: OddsEvent[]): LineDiscrepancy[] {
   const discrepancies: LineDiscrepancy[] = []
 
@@ -538,6 +640,7 @@ export function findLineDiscrepancies(events: OddsEvent[]): LineDiscrepancy[] {
       const featuredKeys = featuredOutcomeKeys(event, kind)
       const pinnacle = event.bookmakers.find(b => b.key.toLowerCase() === 'pinnacle')
       const pinnacleLines = pinnacle ? collectQuotedLines(pinnacle, kind) : []
+      const blendFair = blendFairByKey(event, kind)
       const bookOddsMap: Map<
         string,
         { book: string; bookKey: string; odds: number; point?: number; link?: string }[]
@@ -576,6 +679,8 @@ export function findLineDiscrepancies(events: OddsEvent[]): LineDiscrepancy[] {
           const fairOdds = pinnacleLine && opposing
             ? decimalToAmerican(1 / calculateNoVigFromPair(pinnacleLine.price, opposing.price)[0])
             : undefined
+          const blendProb = blendFair.get(betKey)
+          const blendFairOdds = blendProb !== undefined ? decimalToAmerican(1 / blendProb) : undefined
           discrepancies.push({
             eventId: event.id,
             homeTeam: event.home_team,
@@ -594,6 +699,7 @@ export function findLineDiscrepancies(events: OddsEvent[]): LineDiscrepancy[] {
             worstDeepLink: worst.link,
             isAltLine: !featuredKeys.has(betKey),
             ...(fairOdds !== undefined ? { fairOdds } : {}),
+            ...(blendFairOdds !== undefined ? { blendFairOdds } : {}),
             sportKey: event.sport_key,
             kind,
             selectionName: betType,
@@ -637,6 +743,7 @@ export function findEVBets(events: OddsEvent[], minEV: number = 0.02): EVBet[] {
         })
       }
 
+      const blendFair = blendFairByKey(event, kind)
       const quotedByKey = new Map<string, EVBet['allBookOdds']>()
       event.bookmakers.forEach(bookmaker => {
         if (!isColoradoBook(bookmaker.key)) return
@@ -659,20 +766,32 @@ export function findEVBets(events: OddsEvent[], minEV: number = 0.02): EVBet[] {
         collectQuotedLines(bookmaker, kind).forEach(line => {
           const key = outcomeKey(line.name, line.point)
           const pinnacleData = pinnacleOddsMap.get(key)
-          if (!pinnacleData) return
+          const blendProb = blendFair.get(key)
+          let fairProb: number | undefined
+          let fairSource: EVBet['fairSource'] | undefined
+          let pinnacleLastUpdate = ''
 
-          if (
-            pinnacleData.lastUpdate &&
-            line.lastUpdate &&
-            isUnusablePinnacle(pinnacleData.lastUpdate, line.lastUpdate, event.commence_time)
-          ) {
+          if (pinnacleData) {
+            if (
+              pinnacleData.lastUpdate &&
+              line.lastUpdate &&
+              isUnusablePinnacle(pinnacleData.lastUpdate, line.lastUpdate, event.commence_time)
+            ) {
+              return
+            }
+            fairProb = calculateNoVigFromPair(pinnacleData.odds, pinnacleData.opposingOdds)[0]
+            fairSource = 'pinnacle'
+            pinnacleLastUpdate = pinnacleData.lastUpdate
+          } else if (blendProb !== undefined) {
+            fairProb = blendProb
+            fairSource = 'blend'
+          } else {
             return
           }
 
-          const [fairProb] = calculateNoVigFromPair(pinnacleData.odds, pinnacleData.opposingOdds)
           const ev = calculateEV(line.price, fairProb)
 
-          if (ev >= minEV) {
+          if (ev >= minEV && fairSource) {
             const [betType] = key.split('|')
             const kelly = calculateKellyCriterion(line.price, fairProb)
             const evPercent = ev * 100
@@ -686,7 +805,9 @@ export function findEVBets(events: OddsEvent[], minEV: number = 0.02): EVBet[] {
               odds: line.price,
               book: bookmaker.title,
               fairOdds: decimalToAmerican(1 / fairProb),
-              pinnacleLastUpdate: pinnacleData.lastUpdate,
+              fairSource,
+              ...(blendProb !== undefined ? { blendFairOdds: decimalToAmerican(1 / blendProb) } : {}),
+              pinnacleLastUpdate,
               ev,
               evPercent,
               kellyCriterion: kelly,
@@ -737,6 +858,114 @@ function getOpposingArbKey(
     return `${otherTeam}|${pointKey(-point)}`
   }
   return undefined
+}
+
+export interface LowHoldSide {
+  selection: string
+  book: string
+  odds: number
+  link?: string
+  point?: number
+}
+
+export interface LowHoldMarket {
+  id: string
+  eventId: string
+  awayTeam: string
+  homeTeam: string
+  commenceTime: string
+  market: string
+  /** Implied probability of the two best prices, minus 100. Lower means less juice. */
+  juicePercent: number
+  sides: [LowHoldSide, LowHoldSide]
+}
+
+export function formatJuicePercent(percent: number): string {
+  return `${percent.toFixed(1)}%`
+}
+
+function lowHoldSide(entry: LowHoldSide): LowHoldSide {
+  return {
+    selection: entry.selection,
+    book: entry.book,
+    odds: entry.odds,
+    ...(entry.link ? { link: entry.link } : {}),
+    ...(entry.point !== undefined ? { point: entry.point } : {}),
+  }
+}
+
+/**
+ * Featured two-way markets from odds already in hand, tightest pair first.
+ * Each side is the best bettable price at that number. Pinnacle is not a side.
+ */
+export function findLowHoldMarkets(events: OddsEvent[]): LowHoldMarket[] {
+  const rows: LowHoldMarket[] = []
+
+  for (const event of events) {
+    for (const kind of MARKET_KINDS) {
+      const best = new Map<string, LowHoldSide & { name: string }>()
+      for (const bookmaker of event.bookmakers) {
+        if (!isColoradoBook(bookmaker.key)) continue
+        for (const line of collectQuotedLines(bookmaker, kind)) {
+          if (line.isAlt) continue
+          const key = outcomeKey(line.name, line.point)
+          const existing = best.get(key)
+          const better = !existing
+            || line.price > existing.odds
+            || (line.price === existing.odds && bookmaker.title.localeCompare(existing.book) < 0)
+          if (!better) continue
+          best.set(key, {
+            name: line.name,
+            selection: formatSelectionLabel(line.name, line.point, kind),
+            book: bookmaker.title,
+            odds: line.price,
+            ...(line.link ? { link: line.link } : {}),
+            ...(line.point !== undefined ? { point: line.point } : {}),
+          })
+        }
+      }
+
+      const pushPair = (left: LowHoldSide, right: LowHoldSide, id: string) => {
+        const ordered = [lowHoldSide(left), lowHoldSide(right)]
+          .sort((a, b) => a.selection.localeCompare(b.selection))
+        rows.push({
+          id,
+          eventId: event.id,
+          awayTeam: event.away_team,
+          homeTeam: event.home_team,
+          commenceTime: event.commence_time,
+          market: marketKindLabel(kind),
+          juicePercent: (impliedProbability(left.odds) + impliedProbability(right.odds) - 1) * 100,
+          sides: [ordered[0], ordered[1]],
+        })
+      }
+
+      if (kind === 'h2h') {
+        if (best.size !== 2) continue
+        const entries = [...best.values()]
+        pushPair(entries[0], entries[1], `${event.id}|h2h`)
+        continue
+      }
+
+      const used = new Set<string>()
+      for (const [key, entry] of best) {
+        if (used.has(key)) continue
+        const opposingKey = getOpposingArbKey(kind, key, event.home_team, event.away_team)
+        if (!opposingKey || opposingKey === key) continue
+        const opposing = best.get(opposingKey)
+        if (!opposing) continue
+        used.add(key)
+        used.add(opposingKey)
+        pushPair(entry, opposing, `${event.id}|${kind}|${key}`)
+      }
+    }
+  }
+
+  return rows.sort((a, b) => (
+    a.juicePercent - b.juicePercent
+    || `${a.awayTeam}@${a.homeTeam}`.localeCompare(`${b.awayTeam}@${b.homeTeam}`)
+    || a.market.localeCompare(b.market)
+  ))
 }
 
 /** Stronger with a bigger locked-in profit margin and closer-together book update times (less staleness risk). */
