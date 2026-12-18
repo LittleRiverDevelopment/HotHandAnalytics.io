@@ -11,7 +11,7 @@ import LiveScoreBadge, { findScoreForGame, isLiveGame, StartTime } from './LiveS
 import AltLineBadge from './AltLineBadge'
 import { downloadCsv, evBetsToCsvRows } from '@/lib/csv-export'
 import BookFilter, { bookOptions } from './BookFilter'
-import FairOddsTile from './FairOddsTile'
+import FairOddsTile, { BlendFairTile } from './FairOddsTile'
 import SavePickButton from './SavePickButton'
 import { pickFromEv } from '@/lib/pick-inputs'
 import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
@@ -41,7 +41,12 @@ function LineComparison({ bet }: { bet: EVBet }) {
         <SavePickButton pick={pickFromEv(bet)} compact />
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-        <FairOddsTile odds={bet.fairOdds} point={rows[0]?.point} />
+        {bet.fairSource === 'pinnacle' && (
+          <FairOddsTile odds={bet.fairOdds} point={bet.point ?? rows[0]?.point} />
+        )}
+        {bet.blendFairOdds !== undefined && (
+          <BlendFairTile odds={bet.blendFairOdds} point={bet.point ?? rows[0]?.point} />
+        )}
         {rows.map((row, i) => {
           const isBest = row.odds === best
           const isWorst = row.odds === worst
@@ -317,7 +322,9 @@ export default function EVCalculator({ evBets, scores }: Props) {
               <div className="mt-3 flex items-center justify-between gap-2 text-sm">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="odds-badge text-green-400 font-semibold">{formatOdds(bet.odds)}</span>
-                  <span className="text-slate-500 text-xs">fair {formatOdds(bet.fairOdds)}</span>
+                  <span className="text-slate-500 text-xs" data-testid="ev-fair">
+                    {bet.fairSource === 'blend' ? `No-vig blend ${formatOdds(bet.fairOdds)}` : `fair ${formatOdds(bet.fairOdds)}`}
+                  </span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <span className="px-2 py-1 bg-slate-800 rounded text-xs">{bet.book}</span>
@@ -385,7 +392,7 @@ export default function EVCalculator({ evBets, scores }: Props) {
                 <th 
                   className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
                   onClick={() => setSortField('confidence')}
-                  title="Higher when estimated edge and Kelly fraction are larger vs Pinnacle fair odds"
+                  title="Higher when estimated edge and Kelly fraction are larger vs the fair price"
                 >
                   <div className="flex items-center justify-center gap-1">
                     Confidence
@@ -467,11 +474,13 @@ export default function EVCalculator({ evBets, scores }: Props) {
                     </td>
                     <td className="py-3 px-4 text-center">
                       <div className="flex flex-col items-center gap-0.5">
-                        <span className="odds-badge text-slate-400">
+                        <span className="odds-badge text-slate-400" data-testid="ev-fair">
                           {formatOdds(bet.fairOdds)}
                         </span>
                         <span className="text-[10px] text-slate-500 leading-tight max-w-[9rem]">
-                          {pinnacleAsOf ? (
+                          {bet.fairSource === 'blend' ? (
+                            <span>No-vig blend</span>
+                          ) : pinnacleAsOf ? (
                             <>Pinnacle line as of {pinnacleAsOf}</>
                           ) : (
                             <span className="text-slate-600">No Pinnacle timestamp</span>
