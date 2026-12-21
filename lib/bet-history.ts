@@ -5,7 +5,7 @@ import { HistoricalBet } from './types'
 // `delta` and `cumulative` are derived from the running-total column (self-consistent
 // with the sheet), not recomputed from odds, since some entries include manual
 // adjustments (partial cash-outs, etc.) that a pure odds formula would miss.
-export const BET_HISTORY_SYNCED_AT = "2026-12-15T11:56:19.964Z"
+export const BET_HISTORY_SYNCED_AT = "2026-12-21T22:27:47.914Z"
 
 export const BET_HISTORY: HistoricalBet[] = [
   {
@@ -1403,7 +1403,7 @@ export const BET_HISTORY: HistoricalBet[] = [
   {
     id: 117,
     date: '2026-12-11',
-    description: "Spurs ML + Victory Wemebyama 10+ REB + Stephon Castle 2+ 3pm",
+    description: "Spurs ML + Victor Wemebyama 10+ REB + Stephon Castle 2+ 3pm",
     sport: "NBA",
     book: "BetMGM",
     units: 1,
@@ -1423,5 +1423,53 @@ export const BET_HISTORY: HistoricalBet[] = [
     status: 'L',
     delta: -1,
     cumulative: 3.05388,
+  },
+  {
+    id: 119,
+    date: '2026-12-14',
+    description: "Steelers @ Jaguars Under 39.5 ALT line",
+    sport: "NFL",
+    book: "Bet365",
+    units: 1,
+    odds: -140,
+    status: 'W',
+    delta: 0.715,
+    cumulative: 3.76888,
+  },
+  {
+    id: 120,
+    date: '2026-12-15',
+    description: "O .5 1st Q Assist James Hard + Over 4.5 Setphon Castle Assists + Under 223.5",
+    sport: "NBA",
+    book: "Bet356",
+    units: 1,
+    odds: 170,
+    status: 'L',
+    delta: -1,
+    cumulative: 2.76888,
+  },
+  {
+    id: 121,
+    date: '2026-12-18',
+    description: "- 49ers ML - Christian McCaffrey 50+ rushing yards - Omarion Hampton 40+ rushing yards",
+    sport: "NFL",
+    book: "Bet365",
+    units: 1,
+    odds: 100,
+    status: 'L',
+    delta: -1,
+    cumulative: 1.76888,
+  },
+  {
+    id: 122,
+    date: '2026-12-20',
+    description: "Jonah Coleman anytime TD",
+    sport: "NFL",
+    book: "Bet365",
+    units: 1,
+    odds: -150,
+    status: 'W',
+    delta: 0.667,
+    cumulative: 2.43588,
   },
 ]
