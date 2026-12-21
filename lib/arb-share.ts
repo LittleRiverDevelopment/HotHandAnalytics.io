@@ -2,7 +2,6 @@ import type { ArbitrageLeg, ArbitrageOpportunity } from './types'
 import { formatOdds } from './odds-utils'
 import {
   HOT_HAND_NAME,
-  drawHotHandMark,
   fitText,
   formatShareTimestamp,
   type ShareDrawContext,
@@ -119,6 +118,59 @@ function roundRect(ctx: ShareDrawContext, x: number, y: number, w: number, h: nu
   ctx.closePath()
 }
 
+/** Palm with a flat knuckle line and a rounded wrist, so the fingers stay even. */
+function palmShape(ctx: ShareDrawContext, x: number, y: number, w: number, h: number) {
+  const r = Math.max(2, Math.min(Math.round(h * 0.42), Math.round(w * 0.28)))
+  ctx.beginPath()
+  ctx.moveTo(x, y)
+  ctx.lineTo(x + w, y)
+  ctx.lineTo(x + w, y + h - r)
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+  ctx.lineTo(x + r, y + h)
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r)
+  ctx.closePath()
+  ctx.fill()
+}
+
+/**
+ * Open hand for the phone card. Finger gaps stay at least two pixels wide
+ * so the mark still reads at the footer size. Green fill only, no image file.
+ */
+export function drawPhoneHandMark(ctx: ShareDrawContext, x: number, y: number, size: number) {
+  const gap = Math.max(2, Math.round(size * 0.06))
+  const thumbRoom = Math.max(gap + 5, Math.round(size * 0.26))
+  let usedGap = gap
+  let fingerW = Math.floor((size - thumbRoom - usedGap * 3) / 4)
+  if (fingerW < 3) {
+    usedGap = 1
+    fingerW = Math.max(2, Math.floor((size - thumbRoom - usedGap * 3) / 4))
+  }
+  const fingersW = fingerW * 4 + usedGap * 3
+  const cluster = thumbRoom + fingersW - usedGap
+  const originX = x + Math.max(0, Math.round((size - cluster) / 2))
+  const fingerX = originX + thumbRoom - usedGap
+  const tall = Math.max(fingerW * 2 + 2, Math.round(size * 0.52))
+  const palmTop = y + Math.round(size * 0.52)
+  const palmH = Math.max(fingerW + 1, size - (palmTop - y) - Math.max(1, Math.round(size * 0.04)))
+  const tuck = Math.max(2, Math.round(fingerW * 0.62))
+  const ratios = [0.72, 1, 0.88, 0.56]
+  const thumbH = Math.max(4, Math.round(fingerW * 1.05))
+  const thumbW = thumbRoom + Math.round(fingerW * 0.35)
+  const thumbY = palmTop + Math.max(1, Math.round(palmH * 0.16))
+  ctx.save()
+  ctx.fillStyle = '#22c55e'
+  roundRect(ctx, originX, thumbY, thumbW, thumbH, thumbH / 2)
+  ctx.fill()
+  palmShape(ctx, fingerX, palmTop, fingersW, palmH)
+  ratios.forEach((ratio, index) => {
+    const height = Math.max(fingerW + 3, Math.round(tall * ratio))
+    const top = palmTop - height + tuck
+    roundRect(ctx, fingerX + index * (fingerW + usedGap), top, fingerW, height, fingerW / 2)
+    ctx.fill()
+  })
+  ctx.restore()
+}
+
 function drawFitted(
   ctx: ShareDrawContext,
   text: string,
@@ -171,7 +223,7 @@ export function drawArbShare(ctx: ShareDrawContext, spec: ArbShareSpec) {
   ctx.fillRect(0, 0, width, height)
 
   const mark = 44
-  drawHotHandMark(ctx, PAD, 16, mark)
+  drawPhoneHandMark(ctx, PAD, 16, mark)
   const brandX = PAD + mark + 12
   drawFitted(ctx, HOT_HAND_NAME, brandX, 20, width - brandX - PAD, '700 22px Inter, system-ui, sans-serif', '#f8fafc')
   drawFitted(ctx, 'Arbitrage', brandX, 46, width - brandX - PAD, '600 14px Inter, system-ui, sans-serif', '#94a3b8')
@@ -238,7 +290,7 @@ export function drawArbShare(ctx: ShareDrawContext, spec: ArbShareSpec) {
 
   drawFitted(ctx, spec.timestampLabel, PAD, timestampY, innerW, '600 13px Inter, system-ui, sans-serif', '#94a3b8')
 
-  drawHotHandMark(ctx, PAD, footerTop + 10, 28)
+  drawPhoneHandMark(ctx, PAD, footerTop + 10, 28)
   drawFitted(ctx, HOT_HAND_NAME, PAD + 36, footerTop + 16, innerW - 36, '600 14px Inter, system-ui, sans-serif', '#f8fafc')
 }
 

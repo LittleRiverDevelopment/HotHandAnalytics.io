@@ -12,6 +12,7 @@ import {
   arbShareHeight,
   buildArbShareSpec,
   drawArbShare,
+  drawPhoneHandMark,
   formatShareMoney,
   legStakeDollars,
 } from './arb-share'
@@ -340,6 +341,43 @@ test('eight legs still name every book inside the phone frame', () => {
     assert.ok(texts.some(text => text.text === item.book), item.book)
     assert.ok(texts.some(text => text.text === item.selection), item.selection)
   }
+})
+
+test('the phone hand keeps separated fingers at footer size', () => {
+  const boxes: { x: number; y: number; w: number; h: number; color: string }[] = []
+  let color = '#000000'
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  const include = (x: number, y: number) => {
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
+  }
+  const ctx = recordingContext().ctx
+  ctx.fillStyle = '#000000'
+  const mark = (x: number, y: number) => { include(x, y) }
+  ctx.beginPath = () => { minX = Infinity; minY = Infinity; maxX = -Infinity; maxY = -Infinity }
+  ctx.moveTo = mark
+  ctx.lineTo = mark
+  ctx.quadraticCurveTo = (cpx, cpy, x, y) => { mark(cpx, cpy); mark(x, y) }
+  ctx.fill = () => {
+    boxes.push({ x: minX, y: minY, w: maxX - minX, h: maxY - minY, color: String(ctx.fillStyle) })
+  }
+  drawPhoneHandMark(ctx, 0, 0, 28)
+  const fingers = boxes
+    .filter(box => box.h > box.w * 1.4 && box.w <= 10)
+    .sort((a, b) => a.x - b.x)
+  assert.equal(fingers.length, 4)
+  for (const finger of fingers) assert.equal(finger.color, '#22c55e')
+  for (let index = 1; index < fingers.length; index += 1) {
+    const gap = fingers[index].x - (fingers[index - 1].x + fingers[index - 1].w)
+    assert.ok(gap >= 2, `finger gap ${gap}px`)
+  }
+  const share = readFileSync(new URL('./arb-share.ts', import.meta.url), 'utf8')
+  assert.equal(share.includes('drawHotHandMark'), false)
 })
 
 test('sharing does not reach the odds API', () => {
