@@ -367,11 +367,12 @@ test('the phone hand keeps separated fingers at footer size', () => {
     boxes.push({ x: minX, y: minY, w: maxX - minX, h: maxY - minY, color: String(ctx.fillStyle) })
   }
   drawPhoneHandMark(ctx, 0, 0, 28)
+  assert.ok(boxes.some(box => box.color === '#f97316'))
+  assert.ok(boxes.some(box => box.color === '#fde047'))
   const fingers = boxes
-    .filter(box => box.h > box.w * 1.4 && box.w <= 10)
+    .filter(box => box.color === '#22c55e' && box.h > box.w * 1.4 && box.w <= 10)
     .sort((a, b) => a.x - b.x)
   assert.equal(fingers.length, 4)
-  for (const finger of fingers) assert.equal(finger.color, '#22c55e')
   for (let index = 1; index < fingers.length; index += 1) {
     const gap = fingers[index].x - (fingers[index - 1].x + fingers[index - 1].w)
     assert.ok(gap >= 2, `finger gap ${gap}px`)

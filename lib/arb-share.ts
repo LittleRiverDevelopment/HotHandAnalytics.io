@@ -118,56 +118,70 @@ function roundRect(ctx: ShareDrawContext, x: number, y: number, w: number, h: nu
   ctx.closePath()
 }
 
-/** Palm with a flat knuckle line and a rounded wrist, so the fingers stay even. */
-function palmShape(ctx: ShareDrawContext, x: number, y: number, w: number, h: number) {
-  const r = Math.max(2, Math.min(Math.round(h * 0.42), Math.round(w * 0.28)))
+function oval(ctx: ShareDrawContext, cx: number, cy: number, rx: number, ry: number) {
   ctx.beginPath()
-  ctx.moveTo(x, y)
-  ctx.lineTo(x + w, y)
-  ctx.lineTo(x + w, y + h - r)
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
-  ctx.lineTo(x + r, y + h)
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r)
+  ctx.moveTo(cx, cy - ry)
+  ctx.quadraticCurveTo(cx + rx, cy - ry, cx + rx, cy)
+  ctx.quadraticCurveTo(cx + rx, cy + ry, cx, cy + ry)
+  ctx.quadraticCurveTo(cx - rx, cy + ry, cx - rx, cy)
+  ctx.quadraticCurveTo(cx - rx, cy - ry, cx, cy - ry)
+  ctx.closePath()
+  ctx.fill()
+}
+
+/** Flame kept inside the mark box. The hand is drawn on top of it. */
+function flame(ctx: ShareDrawContext, x: number, y: number, s: number) {
+  const X = (u: number) => x + u * s
+  const Y = (v: number) => y + v * s
+  ctx.beginPath()
+  ctx.moveTo(X(0.5), Y(0))
+  ctx.quadraticCurveTo(X(0.68), Y(0.14), X(0.58), Y(0.32))
+  ctx.quadraticCurveTo(X(0.88), Y(0.26), X(0.76), Y(0.48))
+  ctx.quadraticCurveTo(X(1.02), Y(0.7), X(0.66), Y(0.96))
+  ctx.quadraticCurveTo(X(0.5), Y(1.06), X(0.34), Y(0.96))
+  ctx.quadraticCurveTo(X(-0.02), Y(0.7), X(0.24), Y(0.48))
+  ctx.quadraticCurveTo(X(0.12), Y(0.26), X(0.42), Y(0.32))
+  ctx.quadraticCurveTo(X(0.32), Y(0.14), X(0.5), Y(0))
   ctx.closePath()
   ctx.fill()
 }
 
 /**
- * Open hand for the phone card. Finger gaps stay at least two pixels wide
- * so the mark still reads at the footer size. Green fill only, no image file.
+ * Hot Hand mark for the phone card: a simple open hand in front of a flame.
+ * Finger gaps stay at least two pixels so the hand still reads at 28px.
  */
 export function drawPhoneHandMark(ctx: ShareDrawContext, x: number, y: number, size: number) {
-  const gap = Math.max(2, Math.round(size * 0.06))
-  const thumbRoom = Math.max(gap + 5, Math.round(size * 0.26))
-  let usedGap = gap
-  let fingerW = Math.floor((size - thumbRoom - usedGap * 3) / 4)
-  if (fingerW < 3) {
-    usedGap = 1
-    fingerW = Math.max(2, Math.floor((size - thumbRoom - usedGap * 3) / 4))
-  }
-  const fingersW = fingerW * 4 + usedGap * 3
-  const cluster = thumbRoom + fingersW - usedGap
-  const originX = x + Math.max(0, Math.round((size - cluster) / 2))
-  const fingerX = originX + thumbRoom - usedGap
-  const tall = Math.max(fingerW * 2 + 2, Math.round(size * 0.52))
-  const palmTop = y + Math.round(size * 0.52)
-  const palmH = Math.max(fingerW + 1, size - (palmTop - y) - Math.max(1, Math.round(size * 0.04)))
-  const tuck = Math.max(2, Math.round(fingerW * 0.62))
-  const ratios = [0.72, 1, 0.88, 0.56]
-  const thumbH = Math.max(4, Math.round(fingerW * 1.05))
-  const thumbW = thumbRoom + Math.round(fingerW * 0.35)
-  const thumbY = palmTop + Math.max(1, Math.round(palmH * 0.16))
   ctx.save()
+  ctx.fillStyle = '#f97316'
+  flame(ctx, x + size * 0.03, y + size * 0.01, size * 0.94)
+  ctx.fillStyle = '#fde047'
+  flame(ctx, x + size * 0.22, y + size * 0.02, size * 0.56)
+
+  const gap = Math.max(2, Math.round(size * 0.05))
+  const fingerW = Math.max(3, Math.round(size * 0.12))
+  const fingersW = fingerW * 4 + gap * 3
+  const left = x + Math.round((size - fingersW) * 0.58)
+  const ratios = [0.72, 1, 0.86, 0.56]
+  const tall = Math.round(size * 0.42)
+  const palmCy = y + Math.round(size * 0.72)
+  const join = y + Math.round(size * 0.56)
+  const palmRx = Math.round(fingersW * 0.48)
+  const palmRy = Math.round(size * 0.22)
   ctx.fillStyle = '#22c55e'
-  roundRect(ctx, originX, thumbY, thumbW, thumbH, thumbH / 2)
-  ctx.fill()
-  palmShape(ctx, fingerX, palmTop, fingersW, palmH)
+  oval(ctx, left + fingersW / 2, palmCy, palmRx, palmRy)
   ratios.forEach((ratio, index) => {
     const height = Math.max(fingerW + 3, Math.round(tall * ratio))
-    const top = palmTop - height + tuck
-    roundRect(ctx, fingerX + index * (fingerW + usedGap), top, fingerW, height, fingerW / 2)
-    ctx.fill()
+    const cx = left + index * (fingerW + gap) + fingerW / 2
+    const cy = join - height / 2 + Math.round(fingerW * 0.2)
+    oval(ctx, cx, cy, fingerW / 2, height / 2)
   })
+  const thumbRx = Math.max(4, Math.round(size * 0.15))
+  const thumbRy = Math.max(3, Math.round(fingerW * 0.85))
+  ctx.save()
+  ctx.translate(left + fingerW * 0.2, join + size * 0.08)
+  ctx.rotate(-2.15)
+  oval(ctx, thumbRx * 0.7, 0, thumbRx, thumbRy)
+  ctx.restore()
   ctx.restore()
 }
 
