@@ -8,6 +8,7 @@ import { format } from 'date-fns'
 import { storedHttpsLink } from '@/lib/arb-fill'
 import BookOpenLink from './BookOpenLink'
 import FillArbitrageButton from './FillArbitrageButton'
+import ShareArbitrageButton from './ShareArbitrageButton'
 import LiveScoreBadge, { findScoreForGame, isLiveGame, StartTime } from './LiveScore'
 import AltLineBadge from './AltLineBadge'
 import { downloadCsv, arbitrageToCsvRows } from '@/lib/csv-export'
@@ -25,6 +26,11 @@ type SortField = 'profit' | 'confidence' | 'game' | 'time' | 'book'
 function fillTestId(arb: ArbitrageOpportunity): string {
   const sides = arb.legs.map(leg => leg.selection).join('|')
   return `fill-arb-${arb.eventId}-${arb.market}-${sides}`
+}
+
+function shareTestId(arb: ArbitrageOpportunity): string {
+  const sides = arb.legs.map(leg => leg.selection).join('|')
+  return `share-arb-${arb.eventId}-${arb.market}-${sides}`
 }
 
 export default function ArbitrageFinder({ arbs, scores }: Props) {
@@ -213,8 +219,9 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
                   </div>
                 ))}
               </div>
-              <div className="mt-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <FillArbitrageButton legs={arb.legs} testId={fillTestId(arb)} />
+                <ShareArbitrageButton arb={arb} stakeTotal={stakeTotal} testId={shareTestId(arb)} />
               </div>
             </div>
           )
@@ -325,7 +332,10 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
                               </span>
                             </div>
                           ))}
-                          <FillArbitrageButton legs={arb.legs} testId={fillTestId(arb)} />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <FillArbitrageButton legs={arb.legs} testId={fillTestId(arb)} />
+                            <ShareArbitrageButton arb={arb} stakeTotal={stakeTotal} testId={shareTestId(arb)} />
+                          </div>
                         </div>
                       </td>
                       <td className="py-3 px-4 text-center">
