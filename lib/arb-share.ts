@@ -2,7 +2,6 @@ import type { ArbitrageLeg, ArbitrageOpportunity } from './types'
 import { formatOdds } from './odds-utils'
 import {
   HOT_HAND_NAME,
-  HOT_HAND_URL,
   drawHotHandMark,
   fitText,
   formatShareTimestamp,
@@ -16,7 +15,7 @@ export const ARB_SHARE_MAX_HEIGHT = 844
 
 const PAD = 20
 const LEGS_TOP = 224
-const FOOTER_H = 84
+const FOOTER_H = 48
 const LEG_GAP = 8
 const LEG_H = 96
 
@@ -240,8 +239,7 @@ export function drawArbShare(ctx: ShareDrawContext, spec: ArbShareSpec) {
   drawFitted(ctx, spec.timestampLabel, PAD, timestampY, innerW, '600 13px Inter, system-ui, sans-serif', '#94a3b8')
 
   drawHotHandMark(ctx, PAD, footerTop + 10, 28)
-  drawFitted(ctx, HOT_HAND_NAME, PAD + 36, footerTop + 8, innerW - 36, '600 14px Inter, system-ui, sans-serif', '#f8fafc')
-  drawFitted(ctx, HOT_HAND_URL, PAD, footerTop + 36, innerW, '600 11px Inter, system-ui, sans-serif', '#e2e8f0')
+  drawFitted(ctx, HOT_HAND_NAME, PAD + 36, footerTop + 16, innerW - 36, '600 14px Inter, system-ui, sans-serif', '#f8fafc')
 }
 
 /** Save the phone image in the browser. Uses the canvas only — no odds request. */

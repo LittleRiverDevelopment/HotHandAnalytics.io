@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import type { ArbitrageOpportunity, OddsEvent } from './types'
 import { findArbitrageOpportunities, formatOdds } from './odds-utils'
-import { SHARE_FORMATS, HOT_HAND_NAME, HOT_HAND_URL, type ShareDrawContext } from './board-share'
+import { SHARE_FORMATS, HOT_HAND_NAME, type ShareDrawContext } from './board-share'
 import {
   ARB_SHARE_MAX_HEIGHT,
   ARB_SHARE_MIN_HEIGHT,
@@ -165,7 +165,7 @@ test('the drawing names each book in plain text beside its own price', () => {
   drawArbShare(ctx, spec)
   assertInside(texts, spec.width, spec.height)
   assert.ok(texts.some(text => text.text === HOT_HAND_NAME))
-  assert.ok(texts.some(text => text.text === HOT_HAND_URL))
+  assert.equal(texts.some(text => /github\.io|HotHandAnalytics/i.test(text.text)), false)
   assert.ok(texts.some(text => text.text === 'Arbitrage'))
   assert.ok(texts.some(text => text.text.startsWith('Prices as of ')))
   assert.equal(texts.some(text => /https?:|www\./i.test(text.text)), false)
@@ -270,7 +270,8 @@ test('the share image keeps the books the prices were fetched from', () => {
   assert.equal(drawn.includes('Pinnacle'), false)
   assert.equal(drawn.includes('draftkings.com'), false)
   assert.equal(drawn.includes('pinnacle.com'), false)
-  assert.equal(texts.some(text => text.text === HOT_HAND_URL), true)
+  assert.equal(/github\.io|HotHandAnalytics/i.test(drawn), false)
+  assert.ok(texts.some(text => text.text === HOT_HAND_NAME))
 })
 
 test('a three-leg price and an alt line stay on the books that quoted them', () => {
@@ -319,7 +320,8 @@ test('long names stay inside the phone frame and a missing time uses the screen 
   const shortened = texts.filter(text => text.text.includes('…'))
   assert.ok(shortened.length >= 2)
   assert.ok(shortened.some(text => text.text.startsWith('Northwestern')))
-  assert.ok(texts.some(text => text.text === HOT_HAND_URL))
+  assert.equal(texts.some(text => /github\.io|HotHandAnalytics/i.test(text.text)), false)
+  assert.ok(texts.some(text => text.text === HOT_HAND_NAME))
 })
 
 test('eight legs still name every book inside the phone frame', () => {
@@ -346,6 +348,7 @@ test('sharing does not reach the odds API', () => {
   for (const source of [share, button]) {
     assert.equal(source.includes('the-odds-api'), false)
     assert.equal(source.includes('acesapi'), false)
+    assert.equal(source.includes('github.io'), false)
     assert.equal(/fetch\s*\(/.test(source), false)
   }
 })
