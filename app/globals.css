@@ -279,8 +279,10 @@ input[type="number"] {
   animation-iteration-count: infinite;
 }
 
-.scores-ticker:hover .scores-ticker-track {
-  animation-play-state: paused;
+@media (hover: hover) and (pointer: fine) {
+  .scores-ticker:hover .scores-ticker-track {
+    animation-play-state: paused;
+  }
 }
 
 .scores-ticker-group {
