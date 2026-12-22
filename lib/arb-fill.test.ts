@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { planArbitrageFill } from './arb-fill'
+import { phoneArbLegHref, planArbitrageFill } from './arb-fill'
 import { findArbitrageOpportunities } from './odds-utils'
 import { SPORTSBOOK_HOME_URLS } from './sportsbook-links'
 import type { OddsEvent } from './types'
@@ -57,6 +57,53 @@ test('an http link is not used as an https bet link', () => {
   if (plan.ready) return
   assert.match(plan.message, /DraftKings has no https link for Cache Guests/)
   assert.equal(plan.message.includes('http://'), false)
+})
+
+test('a phone leg tap uses only the stored https link for that book and side', () => {
+  assert.equal(
+    phoneArbLegHref({
+      book: 'DraftKings',
+      selection: 'Cache Guests',
+      deepLink: '  https://sportsbook.draftkings.com/bet/guests  ',
+    }),
+    'https://sportsbook.draftkings.com/bet/guests'
+  )
+  assert.equal(
+    phoneArbLegHref({
+      book: 'FanDuel',
+      selection: 'Cache Hosts',
+      deepLink: 'https://sportsbook.fanduel.com/bet/hosts',
+    }),
+    'https://sportsbook.fanduel.com/bet/hosts'
+  )
+  assert.equal(phoneArbLegHref({ book: 'DraftKings', selection: 'Cache Guests' }), undefined)
+  assert.equal(
+    phoneArbLegHref({
+      book: 'DraftKings',
+      selection: 'Cache Guests',
+      deepLink: 'http://sportsbook.draftkings.com/bet/guests',
+    }),
+    undefined
+  )
+  assert.equal(
+    phoneArbLegHref({ book: 'FanDuel', selection: 'Cache Hosts', deepLink: 'not a url' }),
+    undefined
+  )
+  assert.equal(
+    homes.some(home => phoneArbLegHref({ book: 'DraftKings', selection: 'Cache Guests' }) === home),
+    false
+  )
+})
+
+test('a phone tap never opens Pinnacle', () => {
+  assert.equal(
+    phoneArbLegHref({
+      book: 'Pinnacle',
+      selection: 'Cache Guests',
+      deepLink: 'https://www.pinnacle.com/guests',
+    }),
+    undefined
+  )
 })
 
 test('Pinnacle is never a bet leg', () => {

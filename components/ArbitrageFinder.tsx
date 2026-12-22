@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Scale, TrendingUp, Zap, AlertTriangle, ArrowUpDown, Download } from 'lucide-react'
+import { Scale, TrendingUp, Zap, AlertTriangle, ArrowUpDown, Download, ExternalLink } from 'lucide-react'
 import { ArbitrageOpportunity, ScoreEvent } from '@/lib/types'
 import { formatOdds } from '@/lib/odds-utils'
 import { format } from 'date-fns'
-import { storedHttpsLink } from '@/lib/arb-fill'
+import { phoneArbLegHref, planArbitrageFill, storedHttpsLink } from '@/lib/arb-fill'
 import {
   arbGuaranteedPayout,
   arbLegPayoutFromStake,
@@ -38,6 +38,10 @@ function fillTestId(arb: ArbitrageOpportunity): string {
 function shareTestId(arb: ArbitrageOpportunity): string {
   const sides = arb.legs.map(leg => leg.selection).join('|')
   return `share-arb-${arb.eventId}-${arb.market}-${sides}`
+}
+
+function phoneLegTestId(arb: ArbitrageOpportunity, selection: string): string {
+  return `arb-phone-leg-${arb.eventId}-${arb.market}-${selection}`
 }
 
 export default function ArbitrageFinder({ arbs, scores }: Props) {
@@ -220,6 +224,7 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
       <div className="md:hidden space-y-2">
         {sortedArbs.map(arb => {
           const liveScore = findScoreForGame(scores, arb.eventId, arb.homeTeam, arb.awayTeam, arb.commenceTime)
+          const fillPlan = planArbitrageFill(arb.legs)
           return (
             <div
               key={`${arb.eventId}-${arb.market}-${arb.legs.map(l => l.selection).join('|')}`}
@@ -253,29 +258,55 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
                 </div>
               </div>
               <div className="mt-3 space-y-2">
-                {arb.legs.map((leg, i) => (
-                  <div key={i} className="flex items-center gap-2 rounded-lg bg-slate-800/40 px-2.5 py-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{leg.selection}</p>
-                      <p className="text-xs text-slate-500">{leg.book}</p>
-                    </div>
-                    <span className="odds-badge text-green-400 font-semibold">{formatOdds(leg.odds)}</span>
-                    <div className="text-right shrink-0">
-                      <p className="text-cyan-400 mono text-xs">
-                        {formatArbMoney(arbLegStake(stakeAmount, leg.stakePercent))}
-                      </p>
-                      <p className="text-green-300 mono text-xs">
-                        Pay {formatArbMoney(arbLegPayoutFromStake(leg, stakeAmount))}
-                      </p>
-                    </div>
-                    {storedHttpsLink(leg.deepLink) && (
-                      <BookOpenLink bookTitle={leg.book} deepLink={leg.deepLink} />
-                    )}
-                  </div>
-                ))}
+                {arb.legs.map((leg, i) => {
+                  const href = phoneArbLegHref(leg)
+                  const body = (
+                    <>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium truncate">{leg.selection}</p>
+                        <p className="text-xs text-slate-500">{leg.book}</p>
+                      </div>
+                      <span className="odds-badge text-green-400 font-semibold">{formatOdds(leg.odds)}</span>
+                      <div className="text-right shrink-0">
+                        <p className="text-cyan-400 mono text-xs">
+                          {formatArbMoney(arbLegStake(stakeAmount, leg.stakePercent))}
+                        </p>
+                        <p className="text-green-300 mono text-xs">
+                          Pay {formatArbMoney(arbLegPayoutFromStake(leg, stakeAmount))}
+                        </p>
+                      </div>
+                      {href && <ExternalLink className="w-4 h-4 text-slate-500 shrink-0" aria-hidden />}
+                    </>
+                  )
+                  const rowClass = 'flex items-center gap-2 rounded-lg bg-slate-800/40 px-2.5 py-2 min-h-[44px]'
+                  if (!href) {
+                    return (
+                      <div key={i} className={rowClass}>
+                        {body}
+                      </div>
+                    )
+                  }
+                  return (
+                    <a
+                      key={i}
+                      href={href}
+                      rel="noopener noreferrer"
+                      title={`Open ${leg.selection} at ${leg.book}`}
+                      aria-label={`Open ${leg.selection} at ${leg.book}`}
+                      data-testid={phoneLegTestId(arb, leg.selection)}
+                      className={`${rowClass} touch-manipulation hover:bg-slate-800/70 active:bg-slate-700/70`}
+                    >
+                      {body}
+                    </a>
+                  )
+                })}
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <FillArbitrageButton legs={arb.legs} testId={fillTestId(arb)} />
+                {!fillPlan.ready && (
+                  <p className="text-[11px] leading-snug text-amber-300" data-testid={`${fillTestId(arb)}-note`}>
+                    {fillPlan.message}
+                  </p>
+                )}
                 <ShareArbitrageButton arb={arb} stakeTotal={stakeAmount} testId={shareTestId(arb)} />
               </div>
             </div>
