@@ -21,6 +21,16 @@ function sportTitle(sportKey: string, fallback?: string): string {
   return SPORT_TITLE.get(sportKey) || fallback || sportKey
 }
 
+/** True when commence time falls on the same local calendar day as `now`. */
+export function isLocalCalendarDay(commenceTime: string, now: number): boolean {
+  const when = new Date(commenceTime)
+  if (Number.isNaN(when.getTime())) return false
+  const today = new Date(now)
+  return when.getFullYear() === today.getFullYear()
+    && when.getMonth() === today.getMonth()
+    && when.getDate() === today.getDate()
+}
+
 function itemFromScore(score: ScoreEvent, cachedAt: number, now: number): TickerItem {
   return {
     id: score.id,
@@ -53,8 +63,9 @@ function itemFromGame(game: OddsEvent, scores: ScoreEvent[] | undefined, cachedA
 }
 
 /**
- * Most recently cached scores and games already stored in this browser.
- * Returns an empty list when no scores are cached. Does not call The Odds API.
+ * Cached scores and games whose commence time is on the current local calendar day.
+ * Returns an empty list when no scores are cached or none of those games are today.
+ * Does not call The Odds API or AcesAPI.
  */
 export function readCachedTickerItems(now = Date.now()): TickerItem[] {
   const scoreSports = peekCachedScores().filter(snapshot => snapshot.scores.length > 0)
@@ -97,10 +108,12 @@ export function readCachedTickerItems(now = Date.now()): TickerItem[] {
     }
   }
 
-  return items.sort((a, b) => {
-    if (b.cachedAt !== a.cachedAt) return b.cachedAt - a.cachedAt
-    return Date.parse(b.commenceTime) - Date.parse(a.commenceTime)
-  })
+  return items
+    .filter(item => isLocalCalendarDay(item.commenceTime, now))
+    .sort((a, b) => {
+      if (b.cachedAt !== a.cachedAt) return b.cachedAt - a.cachedAt
+      return Date.parse(b.commenceTime) - Date.parse(a.commenceTime)
+    })
 }
 
 export function tickerTeamLabel(name: string): string {

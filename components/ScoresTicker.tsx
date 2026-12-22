@@ -97,7 +97,7 @@ export default function ScoresTicker() {
     <div
       className="scores-ticker"
       data-testid="scores-ticker"
-      aria-label="Cached scores and games"
+      aria-label="Today's cached scores and games"
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse' && canPauseForMouse()) pausedRef.current = true
       }}

@@ -1,7 +1,7 @@
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { peekCachedOddsSports, peekCachedScores } from './odds-api'
-import { readCachedTickerItems, tickerScoreLabel, tickerTeamLabel } from './scores-ticker'
+import { isLocalCalendarDay, readCachedTickerItems, tickerScoreLabel, tickerTeamLabel } from './scores-ticker'
 import { ODDS_API_BOOKMAKERS, type OddsEvent, type ScoreEvent } from './types'
 
 class FakeStorage {
@@ -119,9 +119,8 @@ test('the ticker reads cached scores and games and does not call The Odds API', 
   assert.equal(celtics?.status, 'final')
   assert.equal(tickerScoreLabel(celtics!), '112-108')
   assert.equal(tickerTeamLabel(celtics!.awayTeam), 'Boston Celtics')
-  const nuggets = items.find(item => item.id === 'nba-2')
-  assert.equal(nuggets?.awayTeam, 'Denver Nuggets')
-  assert.equal(nuggets?.status, 'upcoming')
+  assert.equal(items.find(item => item.id === 'nba-2'), undefined)
+  assert.equal(items.every(item => isLocalCalendarDay(item.commenceTime, Date.parse('2026-12-21T03:00:00.000Z'))), true)
   assert.equal(peekCachedScores().length, 2)
   assert.equal(peekCachedOddsSports().length, 1)
   assert.equal(calls.length, 0)
@@ -143,23 +142,99 @@ test('no cached scores means an empty ticker, even when games are cached', () =>
 })
 
 test('stale cached scores still show and a broken cache stays empty', () => {
+  const now = Date.now()
+  const todayKick = new Date(now)
+  todayKick.setHours(12, 0, 0, 0)
   seedScores('basketball_nba', [
     score({
       id: 'nba-1',
       away_team: 'Boston Celtics',
       home_team: 'Los Angeles Lakers',
+      commence_time: todayKick.toISOString(),
       completed: true,
       scores: [
         { name: 'Boston Celtics', score: '99' },
         { name: 'Los Angeles Lakers', score: '90' },
       ],
     }),
-  ], Date.now() - 10 * 60 * 1000)
+  ], now - 10 * 60 * 1000)
 
-  const items = readCachedTickerItems()
+  const items = readCachedTickerItems(now)
   assert.equal(items.length, 1)
   assert.equal(tickerScoreLabel(items[0]), '99-90')
 
   storage.setItem('linesnipe_scores_cache', '{')
-  assert.deepEqual(readCachedTickerItems(), [])
+  assert.deepEqual(readCachedTickerItems(now), [])
+})
+
+test('the ticker keeps only games on the current local calendar day', () => {
+  const calls: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    calls.push(String(input))
+    throw new Error('Synthetic odds host')
+  }) as typeof fetch
+
+  const now = new Date(2026, 11, 22, 15, 0, 0, 0).getTime()
+  const yesterday = new Date(2026, 11, 21, 20, 0, 0, 0).toISOString()
+  const todayLive = new Date(2026, 11, 22, 12, 0, 0, 0).toISOString()
+  const todayLater = new Date(2026, 11, 22, 19, 30, 0, 0).toISOString()
+  const tomorrow = new Date(2026, 11, 23, 18, 0, 0, 0).toISOString()
+
+  seedScores('basketball_nba', [
+    score({
+      id: 'nba-old',
+      away_team: 'Boston Celtics',
+      home_team: 'Los Angeles Lakers',
+      commence_time: yesterday,
+      completed: true,
+      scores: [
+        { name: 'Boston Celtics', score: '112' },
+        { name: 'Los Angeles Lakers', score: '108' },
+      ],
+    }),
+    score({
+      id: 'nba-today',
+      away_team: 'Denver Nuggets',
+      home_team: 'Phoenix Suns',
+      commence_time: todayLive,
+      scores: [
+        { name: 'Denver Nuggets', score: '54' },
+        { name: 'Phoenix Suns', score: '51' },
+      ],
+    }),
+  ], now)
+  seedOdds('basketball_nba', [
+    game({ id: 'nba-today', away_team: 'Denver Nuggets', home_team: 'Phoenix Suns', commence_time: todayLive }),
+    game({ id: 'nba-later', away_team: 'Miami Heat', home_team: 'New York Knicks', commence_time: todayLater }),
+    game({ id: 'nba-tomorrow', away_team: 'Chicago Bulls', home_team: 'Milwaukee Bucks', commence_time: tomorrow }),
+  ], now)
+
+  const items = readCachedTickerItems(now)
+  assert.deepEqual(items.map(item => item.id).sort(), ['nba-later', 'nba-today'])
+  assert.equal(items.find(item => item.id === 'nba-today')?.status, 'live')
+  assert.equal(items.find(item => item.id === 'nba-later')?.status, 'upcoming')
+  assert.equal(isLocalCalendarDay(yesterday, now), false)
+  assert.equal(isLocalCalendarDay(todayLive, now), true)
+  assert.equal(isLocalCalendarDay(tomorrow, now), false)
+  assert.equal(isLocalCalendarDay('not-a-date', now), false)
+  assert.equal(calls.length, 0)
+})
+
+test('no games on the local calendar day means an empty ticker', () => {
+  const now = new Date(2026, 11, 22, 10, 0, 0, 0).getTime()
+  seedScores('basketball_nba', [
+    score({
+      id: 'nba-old',
+      away_team: 'Boston Celtics',
+      home_team: 'Los Angeles Lakers',
+      commence_time: new Date(2026, 11, 21, 19, 0, 0, 0).toISOString(),
+      completed: true,
+      scores: [
+        { name: 'Boston Celtics', score: '99' },
+        { name: 'Los Angeles Lakers', score: '90' },
+      ],
+    }),
+  ], now)
+
+  assert.deepEqual(readCachedTickerItems(now), [])
 })
