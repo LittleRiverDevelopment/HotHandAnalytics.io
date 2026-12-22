@@ -215,7 +215,7 @@ function DataFreshnessStrip({
 }
 
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState<Tab>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).tab ?? 'ev')
+  const [activeTab, setActiveTab] = useState<Tab>(() => readBoardLink(typeof window === 'undefined' ? '' : window.location.search).tab ?? 'discrepancies')
   const [isLoading, setIsLoading] = useState(true)
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
   const [scores, setScores] = useState<ScoreEvent[]>([])
@@ -669,21 +669,22 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen">
-      <header
-        className="sticky top-0 z-50 backdrop-blur-xl bg-[#0a0b0f]/90 border-b border-slate-800"
+      <div
+        className="sticky top-0 z-50"
         style={{ paddingTop: 'env(safe-area-inset-top)' }}
       >
+        <ScoresTicker />
+        <header className="backdrop-blur-xl bg-[#0a0b0f]/90 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-3 h-14 lg:h-16">
+          <div className="flex items-center justify-between gap-3 h-12 lg:h-14">
             <div className="flex items-center gap-2 shrink-0">
-              <div className="p-1.5 lg:p-2 bg-green-500/10 rounded-lg">
-                <Crosshair className="w-5 h-5 text-green-400" />
+              <div className="p-1 lg:p-1.5 bg-green-500/10 rounded-lg">
+                <Crosshair className="w-4 h-4 text-green-400" />
               </div>
               <div className="leading-tight">
-                <h1 className="font-bold text-lg lg:text-xl tracking-tight">
+                <h1 className="font-bold text-base lg:text-lg tracking-tight">
                   Line<span className="text-green-400">Snipe</span>
                 </h1>
-                <p className="hidden sm:block text-xs text-slate-500">Best number, better price</p>
               </div>
               {creditValue !== null && (
                 <span
@@ -805,8 +806,8 @@ export default function Dashboard() {
             )}
           </nav>
         </div>
-        <ScoresTicker />
-      </header>
+        </header>
+      </div>
 
       {error && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">

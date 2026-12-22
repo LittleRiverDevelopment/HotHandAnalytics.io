@@ -197,7 +197,7 @@ export default function LineDiscrepancyTable({
         <div className="flex flex-col gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             <TrendingUp className="w-5 h-5 text-green-400 shrink-0" />
-            <h2 className="text-lg font-semibold">Line Shop</h2>
+            <h2 className="board-label text-xl font-semibold tracking-wide">Line Shop</h2>
             <span className="text-sm text-slate-400">
               {filteredDiscrepancies.length}
               {!showEveryRow && filteredDiscrepancies.length > VISIBLE_ROW_CAP && (
@@ -347,13 +347,13 @@ export default function LineDiscrepancyTable({
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
                 <div className="rounded-lg bg-green-500/10 border border-green-500/20 px-2.5 py-2">
-                  <p className="text-[10px] uppercase tracking-wide text-green-400/80">Best</p>
-                  <p className="odds-badge text-green-400 font-semibold">{formatOdds(disc.bestOdds)}</p>
+                  <p className="board-label text-xs text-green-400/80">Best</p>
+                  <p className="odds-badge odds-price-phone text-green-400 font-semibold">{formatOdds(disc.bestOdds)}</p>
                   <p className="text-xs text-slate-400 truncate">{disc.bestBook}</p>
                 </div>
                 <div className="rounded-lg bg-slate-800/50 border border-slate-700/50 px-2.5 py-2">
-                  <p className="text-[10px] uppercase tracking-wide text-slate-500">Worst</p>
-                  <p className="odds-badge text-slate-300">{formatOdds(disc.worstOdds)}</p>
+                  <p className="board-label text-xs text-slate-500">Worst</p>
+                  <p className="odds-badge odds-price-phone text-slate-300">{formatOdds(disc.worstOdds)}</p>
                   <p className="text-xs text-slate-500 truncate">{disc.worstBook}</p>
                 </div>
               </div>
@@ -409,7 +409,7 @@ export default function LineDiscrepancyTable({
             <thead>
               <tr className="table-header border-b border-slate-700/50">
                 <th 
-                  className="text-left py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-left py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => handleSort('game')}
                 >
                   <div className="flex items-center gap-1">
@@ -418,7 +418,7 @@ export default function LineDiscrepancyTable({
                   </div>
                 </th>
                 <th 
-                  className="text-left py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-left py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => handleSort('market')}
                 >
                   <div className="flex items-center gap-1">
@@ -426,11 +426,11 @@ export default function LineDiscrepancyTable({
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
-                <th className="text-left py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <th className="board-label text-left py-3 px-4 text-sm text-slate-400">
                   Bet
                 </th>
                 <th
-                  className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-center py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => handleSort('odds')}
                   title="Sort by the best price"
                 >
@@ -439,11 +439,11 @@ export default function LineDiscrepancyTable({
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
-                <th className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <th className="board-label text-center py-3 px-4 text-sm text-slate-400">
                   Worst Odds
                 </th>
                 <th 
-                  className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-center py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => handleSort('spread')}
                 >
                   <div className="flex items-center justify-center gap-1">
@@ -452,7 +452,7 @@ export default function LineDiscrepancyTable({
                   </div>
                 </th>
                 <th 
-                  className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-center py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => handleSort('confidence')}
                   title="Based on how many books post this outcome and the size of the price gap"
                 >
@@ -462,7 +462,7 @@ export default function LineDiscrepancyTable({
                   </div>
                 </th>
                 <th 
-                  className="text-right py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-right py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => handleSort('time')}
                 >
                   <div className="flex items-center justify-end gap-1">
@@ -525,7 +525,7 @@ export default function LineDiscrepancyTable({
                       </td>
                       <td className="py-3 px-4 text-center">
                         <div className="flex flex-col items-center">
-                          <span className="odds-badge text-green-400 font-semibold">
+                          <span className="odds-badge odds-price text-green-400 font-semibold">
                             {formatOdds(disc.bestOdds)}
                           </span>
                           <div className="flex items-center justify-center gap-1 mt-0.5">
@@ -540,7 +540,7 @@ export default function LineDiscrepancyTable({
                       </td>
                       <td className="py-3 px-4 text-center">
                         <div className="flex flex-col items-center">
-                          <span className="odds-badge text-slate-400">
+                          <span className="odds-badge odds-price text-slate-400">
                             {formatOdds(disc.worstOdds)}
                           </span>
                           <div className="flex items-center justify-center gap-1 mt-0.5">

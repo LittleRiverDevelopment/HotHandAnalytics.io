@@ -118,7 +118,7 @@ export function mergeBoardLink(search: string, patch: BoardLinkState, mode: 'com
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
   const share = mode === 'share'
 
-  if (patch.tab) writeText(params, 'tab', patch.tab, !share && patch.tab === 'ev')
+  if (patch.tab) writeText(params, 'tab', patch.tab, !share && patch.tab === 'discrepancies')
   if (patch.sport) writeText(params, 'sport', patch.sport, !share && patch.sport === 'basketball_nba')
   if (patch.scope) writeText(params, 'scope', patch.scope, patch.scope === 'sport')
   if (patch.market) writeText(params, 'market', patch.market, patch.market === 'all')
