@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, Fragment } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowUpDown, TrendingUp, AlertCircle, ChevronDown, ChevronUp, Download } from 'lucide-react'
+import { ArrowUpDown, TrendingUp, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react'
 import { LineDiscrepancy as LineDiscrepancyType, ScoreEvent, SPORTS, type BoardSportKey } from '@/lib/types'
 import { readBoardLink, replaceBoardLink, type BoardLinkState, type BoardMarketFilter } from '@/lib/board-link'
 import ShareBoard from './ShareBoard'
@@ -19,6 +19,7 @@ import SavePickButton from './SavePickButton'
 import { pickFromLineShop } from '@/lib/pick-inputs'
 import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
 import { includeMatchup } from '@/lib/show-live-matchups'
+import BoardFiltersMenu, { BOARD_FILTER_CONTROL } from './BoardFiltersMenu'
 
 interface Props {
   discrepancies: LineDiscrepancyType[]
@@ -110,6 +111,12 @@ export default function LineDiscrepancyTable({
   }, [discrepancies, sortField, sortDirection])
 
   const activeSportFilter = sportChoices.some(title => title === sportFilter) ? sportFilter : 'all'
+  const activeFilterCount = [
+    !showLiveMatchups,
+    bookFilter !== 'all',
+    filterMarket !== 'all',
+    sportChoices.length > 1 && activeSportFilter !== 'all',
+  ].filter(Boolean).length
 
   useEffect(() => {
     replaceBoardLink({
@@ -222,45 +229,44 @@ export default function LineDiscrepancyTable({
         </div>
         
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <LiveMatchupsToggle checked={showLiveMatchups} onChange={setShowLiveMatchups} />
-          {sportChoices.length > 1 && (
+          <BoardFiltersMenu activeCount={activeFilterCount}>
+            <LiveMatchupsToggle
+              checked={showLiveMatchups}
+              onChange={setShowLiveMatchups}
+              className="flex items-center gap-2 min-h-[44px] text-sm text-slate-300 cursor-pointer select-none"
+            />
+            {sportChoices.length > 1 && (
+              <select
+                value={activeSportFilter}
+                onChange={event => setSportFilter(event.target.value)}
+                aria-label="Sport"
+                className={BOARD_FILTER_CONTROL}
+              >
+                <option value="all">All sports</option>
+                {sportChoices.map(title => (
+                  <option key={title} value={title}>{title}</option>
+                ))}
+              </select>
+            )}
+            <BookFilter
+              value={bookFilter}
+              books={books}
+              onChange={setBookFilter}
+              className={BOARD_FILTER_CONTROL}
+            />
             <select
-              value={activeSportFilter}
-              onChange={event => setSportFilter(event.target.value)}
-              aria-label="Sport"
-              className="flex-1 sm:flex-none min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500"
+              aria-label="Market"
+              value={filterMarket}
+              onChange={(e) => setFilterMarket(e.target.value as BoardMarketFilter)}
+              className={BOARD_FILTER_CONTROL}
             >
-              <option value="all">All sports</option>
-              {sportChoices.map(title => (
-                <option key={title} value={title}>{title}</option>
-              ))}
+              <option value="all">All Markets</option>
+              <option value="moneyline">Moneyline</option>
+              <option value="spread">Spread</option>
+              <option value="total">Total</option>
+              <option value="alt">Alt lines only</option>
             </select>
-          )}
-          <BookFilter value={bookFilter} books={books} onChange={setBookFilter} />
-          <select
-            value={filterMarket}
-            onChange={(e) => setFilterMarket(e.target.value as BoardMarketFilter)}
-            className="flex-1 sm:flex-none min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500"
-          >
-            <option value="all">All Markets</option>
-            <option value="moneyline">Moneyline</option>
-            <option value="spread">Spread</option>
-            <option value="total">Total</option>
-            <option value="alt">Alt lines only</option>
-          </select>
-          <button
-            type="button"
-            onClick={() =>
-              downloadCsv(
-                `line-shop-${format(new Date(), 'yyyy-MM-dd-HHmm')}.csv`,
-                lineDiscrepanciesToCsvRows(filteredDiscrepancies)
-              )
-            }
-            className="flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 text-sm rounded-lg border border-slate-600 bg-slate-800/50 text-slate-300 hover:text-green-400 hover:border-green-500/40 transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Export CSV</span>
-          </button>
+          </BoardFiltersMenu>
           <ShareBoard
             rows={filteredDiscrepancies}
             sportTitle={sportTitle}
@@ -272,6 +278,12 @@ export default function LineDiscrepancyTable({
             oddsMax={oddsMax}
             pricedAt={pricedAt ?? new Date()}
             link={shareLink}
+            onExportCsv={() =>
+              downloadCsv(
+                `line-shop-${format(new Date(), 'yyyy-MM-dd-HHmm')}.csv`,
+                lineDiscrepanciesToCsvRows(filteredDiscrepancies)
+              )
+            }
           />
         </div>
       </div>

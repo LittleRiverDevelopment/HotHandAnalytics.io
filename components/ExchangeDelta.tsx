@@ -20,6 +20,7 @@ import { formatOdds, impliedProbability } from '@/lib/odds-utils'
 import { getLineHistory, type LineSnapshot } from './LineMovement'
 import BookOpenLink from './BookOpenLink'
 import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
+import BoardFiltersMenu, { BOARD_FILTER_CONTROL } from './BoardFiltersMenu'
 import { includeMatchup } from '@/lib/show-live-matchups'
 import { findScoreForGame } from './LiveScore'
 
@@ -55,6 +56,7 @@ export default function ExchangeDeltaBoard({ events, scores }: Props) {
   const [market, setMarket] = useState('all')
   const [selectedGame, setSelectedGame] = useState('')
   const { showLiveMatchups, setShowLiveMatchups } = useShowLiveMatchups()
+  const activeFilterCount = [!showLiveMatchups, market !== 'all'].filter(Boolean).length
 
   useEffect(() => {
     setHistory(getLineHistory())
@@ -116,18 +118,24 @@ export default function ExchangeDeltaBoard({ events, scores }: Props) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <LiveMatchupsToggle checked={showLiveMatchups} onChange={setShowLiveMatchups} />
-          <select
-            value={market}
-            onChange={event => setMarket(event.target.value)}
-            aria-label="Market"
-            className="bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500"
-          >
-            <option value="all">All markets</option>
-            <option value="Moneyline">Moneyline</option>
-            <option value="Spread">Spread</option>
-            <option value="Total">Total</option>
-          </select>
+          <BoardFiltersMenu activeCount={activeFilterCount}>
+            <LiveMatchupsToggle
+              checked={showLiveMatchups}
+              onChange={setShowLiveMatchups}
+              className="flex items-center gap-2 min-h-[44px] text-sm text-slate-300 cursor-pointer select-none"
+            />
+            <select
+              value={market}
+              onChange={event => setMarket(event.target.value)}
+              aria-label="Market"
+              className={BOARD_FILTER_CONTROL}
+            >
+              <option value="all">All markets</option>
+              <option value="Moneyline">Moneyline</option>
+              <option value="Spread">Spread</option>
+              <option value="Total">Total</option>
+            </select>
+          </BoardFiltersMenu>
         </div>
       </div>
 

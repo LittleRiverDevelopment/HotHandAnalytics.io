@@ -21,6 +21,7 @@ import { downloadCsv, arbitrageToCsvRows } from '@/lib/csv-export'
 import BookFilter, { bookOptions } from './BookFilter'
 import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
 import { includeMatchup } from '@/lib/show-live-matchups'
+import BoardFiltersMenu, { BOARD_FILTER_CONTROL } from './BoardFiltersMenu'
 
 interface Props {
   arbs: ArbitrageOpportunity[]
@@ -46,6 +47,12 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
   const stakeTotal = Number(stakeInput)
   const [bookFilter, setBookFilter] = useState('all')
   const { showLiveMatchups, setShowLiveMatchups } = useShowLiveMatchups()
+  const activeFilterCount = [
+    !showLiveMatchups,
+    bookFilter !== 'all',
+    minProfit !== 0,
+    stakeInput !== '1000',
+  ].filter(Boolean).length
   const books = useMemo(
     () => bookOptions(arbs.flatMap(arb => arb.legs.map(leg => leg.book))),
     [arbs]
@@ -113,45 +120,56 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <LiveMatchupsToggle checked={showLiveMatchups} onChange={setShowLiveMatchups} />
-          <BookFilter value={bookFilter} books={books} onChange={setBookFilter} />
-          <label className="flex items-center gap-2 min-h-[44px] text-sm text-slate-400">
-            Min %
-            <input
-              type="number"
-              value={minProfit}
-              onChange={(e) => setMinProfit(Number(e.target.value))}
-              className="w-16 min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-green-500 mono"
-              min="0"
-              max="20"
-              step="0.1"
+          <BoardFiltersMenu activeCount={activeFilterCount}>
+            <LiveMatchupsToggle
+              checked={showLiveMatchups}
+              onChange={setShowLiveMatchups}
+              className="flex items-center gap-2 min-h-[44px] text-sm text-slate-300 cursor-pointer select-none"
             />
-          </label>
-          <label className="flex items-center gap-2 min-h-[44px] text-sm text-slate-400">
-            Stake
-            <input
-              type="number"
-              data-testid="arb-stake"
-              value={stakeInput}
-              onChange={(e) => setStakeInput(e.target.value)}
-              className="w-24 min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-green-500 mono"
-              min="10"
-              step="10"
+            <BookFilter
+              value={bookFilter}
+              books={books}
+              onChange={setBookFilter}
+              className={BOARD_FILTER_CONTROL}
             />
-          </label>
-          <button
-            type="button"
-            onClick={() =>
-              downloadCsv(
-                `arbitrage-${format(new Date(), 'yyyy-MM-dd-HHmm')}.csv`,
-                arbitrageToCsvRows(sortedArbs)
-              )
-            }
-            className="flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 text-sm rounded-lg border border-slate-600 bg-slate-800/50 text-slate-300 hover:text-green-400 hover:border-green-500/40 transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Export CSV</span>
-          </button>
+            <label className="flex items-center justify-between gap-2 min-h-[44px] text-sm text-slate-400">
+              Min %
+              <input
+                type="number"
+                value={minProfit}
+                onChange={(e) => setMinProfit(Number(e.target.value))}
+                className="w-20 min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-green-500 mono"
+                min="0"
+                max="20"
+                step="0.1"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 min-h-[44px] text-sm text-slate-400">
+              Stake
+              <input
+                type="number"
+                data-testid="arb-stake"
+                value={stakeInput}
+                onChange={(e) => setStakeInput(e.target.value)}
+                className="w-24 min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-green-500 mono"
+                min="10"
+                step="10"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  `arbitrage-${format(new Date(), 'yyyy-MM-dd-HHmm')}.csv`,
+                  arbitrageToCsvRows(sortedArbs)
+                )
+              }
+              className="flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 text-sm rounded-lg border border-slate-600 bg-slate-800/50 text-slate-300 hover:text-green-400 hover:border-green-500/40 transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              Export CSV
+            </button>
+          </BoardFiltersMenu>
         </div>
       </div>
 

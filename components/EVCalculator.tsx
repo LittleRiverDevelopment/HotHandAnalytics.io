@@ -16,6 +16,7 @@ import SavePickButton from './SavePickButton'
 import { pickFromEv } from '@/lib/pick-inputs'
 import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
 import { includeMatchup } from '@/lib/show-live-matchups'
+import BoardFiltersMenu, { BOARD_FILTER_CONTROL } from './BoardFiltersMenu'
 
 interface Props {
   evBets: EVBet[]
@@ -86,6 +87,13 @@ export default function EVCalculator({ evBets, scores }: Props) {
   const [expandedRow, setExpandedRow] = useState<string | null>(null)
   const { showLiveMatchups, setShowLiveMatchups } = useShowLiveMatchups()
   const books = useMemo(() => bookOptions(evBets.map(bet => bet.book)), [evBets])
+  const activeFilterCount = [
+    !showLiveMatchups,
+    bookFilter !== 'all',
+    marketFilter !== 'all',
+    minEV !== 0,
+    bankroll !== 1000,
+  ].filter(Boolean).length
 
   const sortedBets = useMemo(() => {
     return [...evBets]
@@ -165,56 +173,67 @@ export default function EVCalculator({ evBets, scores }: Props) {
         </div>
         
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <LiveMatchupsToggle checked={showLiveMatchups} onChange={setShowLiveMatchups} />
-          <BookFilter value={bookFilter} books={books} onChange={setBookFilter} />
-          <select
-            aria-label="Market"
-            value={marketFilter}
-            onChange={e => setMarketFilter(e.target.value)}
-            className="flex-1 sm:flex-none min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500"
-          >
-            <option value="all">All Markets</option>
-            <option value="moneyline">Moneyline</option>
-            <option value="spread">Spread</option>
-            <option value="total">Total</option>
-            <option value="alt">Alt lines only</option>
-          </select>
-          <label className="flex items-center gap-2 min-h-[44px] text-sm text-slate-400">
-            Min EV%
-            <input
-              type="number"
-              value={minEV}
-              onChange={(e) => setMinEV(Number(e.target.value))}
-              className="w-16 min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-green-500 mono"
-              min="0"
-              max="20"
-              step="0.5"
+          <BoardFiltersMenu activeCount={activeFilterCount}>
+            <LiveMatchupsToggle
+              checked={showLiveMatchups}
+              onChange={setShowLiveMatchups}
+              className="flex items-center gap-2 min-h-[44px] text-sm text-slate-300 cursor-pointer select-none"
             />
-          </label>
-          <label className="flex items-center gap-2 min-h-[44px] text-sm text-slate-400">
-            Bankroll
-            <input
-              type="number"
-              value={bankroll}
-              onChange={(e) => setBankroll(Number(e.target.value))}
-              className="w-24 min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-green-500 mono"
-              min="100"
-              step="100"
+            <BookFilter
+              value={bookFilter}
+              books={books}
+              onChange={setBookFilter}
+              className={BOARD_FILTER_CONTROL}
             />
-          </label>
-          <button
-            type="button"
-            onClick={() =>
-              downloadCsv(
-                `ev-finder-${format(new Date(), 'yyyy-MM-dd-HHmm')}.csv`,
-                evBetsToCsvRows(sortedBets)
-              )
-            }
-            className="flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 text-sm rounded-lg border border-slate-600 bg-slate-800/50 text-slate-300 hover:text-green-400 hover:border-green-500/40 transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Export CSV</span>
-          </button>
+            <select
+              aria-label="Market"
+              value={marketFilter}
+              onChange={e => setMarketFilter(e.target.value)}
+              className={BOARD_FILTER_CONTROL}
+            >
+              <option value="all">All Markets</option>
+              <option value="moneyline">Moneyline</option>
+              <option value="spread">Spread</option>
+              <option value="total">Total</option>
+              <option value="alt">Alt lines only</option>
+            </select>
+            <label className="flex items-center justify-between gap-2 min-h-[44px] text-sm text-slate-400">
+              Min EV%
+              <input
+                type="number"
+                value={minEV}
+                onChange={(e) => setMinEV(Number(e.target.value))}
+                className="w-20 min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-green-500 mono"
+                min="0"
+                max="20"
+                step="0.5"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 min-h-[44px] text-sm text-slate-400">
+              Bankroll
+              <input
+                type="number"
+                value={bankroll}
+                onChange={(e) => setBankroll(Number(e.target.value))}
+                className="w-24 min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-green-500 mono"
+                min="100"
+                step="100"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  `ev-finder-${format(new Date(), 'yyyy-MM-dd-HHmm')}.csv`,
+                  evBetsToCsvRows(sortedBets)
+                )
+              }
+              className="flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 text-sm rounded-lg border border-slate-600 bg-slate-800/50 text-slate-300 hover:text-green-400 hover:border-green-500/40 transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              Export CSV
+            </button>
+          </BoardFiltersMenu>
         </div>
       </div>
       
