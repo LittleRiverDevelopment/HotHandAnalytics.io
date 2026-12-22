@@ -6,6 +6,12 @@ import { ArbitrageOpportunity, ScoreEvent } from '@/lib/types'
 import { formatOdds } from '@/lib/odds-utils'
 import { format } from 'date-fns'
 import { storedHttpsLink } from '@/lib/arb-fill'
+import {
+  arbGuaranteedPayout,
+  arbLegPayoutFromStake,
+  arbLegStake,
+  formatArbMoney,
+} from '@/lib/arb-payout'
 import BookOpenLink from './BookOpenLink'
 import FillArbitrageButton from './FillArbitrageButton'
 import ShareArbitrageButton from './ShareArbitrageButton'
@@ -36,7 +42,8 @@ function shareTestId(arb: ArbitrageOpportunity): string {
 export default function ArbitrageFinder({ arbs, scores }: Props) {
   const [sortField, setSortField] = useState<SortField>('profit')
   const [minProfit, setMinProfit] = useState(0)
-  const [stakeTotal, setStakeTotal] = useState(1000)
+  const [stakeInput, setStakeInput] = useState('1000')
+  const stakeTotal = Number(stakeInput)
   const [bookFilter, setBookFilter] = useState('all')
   const { showLiveMatchups, setShowLiveMatchups } = useShowLiveMatchups()
   const books = useMemo(
@@ -86,9 +93,15 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
     return 'text-slate-400 bg-slate-800/80 border-slate-600/50'
   }
 
+  const stakeAmount = Number.isFinite(stakeTotal) && stakeTotal > 0 ? stakeTotal : 0
+
   const totalGuaranteedProfit = useMemo(() => {
-    return sortedArbs.reduce((sum, a) => sum + (stakeTotal * a.profitPercent) / 100, 0)
-  }, [sortedArbs, stakeTotal])
+    return sortedArbs.reduce((sum, a) => sum + (stakeAmount * a.profitPercent) / 100, 0)
+  }, [sortedArbs, stakeAmount])
+
+  const bestGuaranteedPayout = useMemo(() => {
+    return sortedArbs.length > 0 ? arbGuaranteedPayout(sortedArbs[0], stakeAmount) : 0
+  }, [sortedArbs, stakeAmount])
 
   return (
     <div className="space-y-4">
@@ -118,8 +131,9 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
             Stake
             <input
               type="number"
-              value={stakeTotal}
-              onChange={(e) => setStakeTotal(Number(e.target.value))}
+              data-testid="arb-stake"
+              value={stakeInput}
+              onChange={(e) => setStakeInput(e.target.value)}
               className="w-24 min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-green-500 mono"
               min="10"
               step="10"
@@ -141,7 +155,7 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="card p-4">
           <div className="flex items-center justify-between">
             <span className="text-sm text-slate-400">Opportunities</span>
@@ -168,7 +182,20 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
           <p className="text-2xl font-bold mt-1 text-cyan-400">
             ${totalGuaranteedProfit.toFixed(2)}
           </p>
-          <p className="text-xs text-slate-500 mt-1">If ${stakeTotal} split across every leg below</p>
+          <p className="text-xs text-slate-500 mt-1">If {formatArbMoney(stakeAmount)} split across every leg below</p>
+        </div>
+
+        <div className="card p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-slate-400">Guaranteed Payout</span>
+            <Scale className="w-4 h-4 text-green-400" />
+          </div>
+          <p className="text-2xl font-bold mt-1 text-green-400" data-testid="arb-best-payout">
+            {formatArbMoney(bestGuaranteedPayout)}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            Returned on {formatArbMoney(stakeAmount)} for the best arb on screen
+          </p>
         </div>
       </div>
 
@@ -198,9 +225,14 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
                     </div>
                   )}
                 </div>
-                <span className={`font-bold mono shrink-0 ${getProfitColor(arb.profitPercent)}`}>
-                  +{arb.profitPercent.toFixed(2)}%
-                </span>
+                <div className="text-right shrink-0">
+                  <span className={`font-bold mono ${getProfitColor(arb.profitPercent)}`}>
+                    +{arb.profitPercent.toFixed(2)}%
+                  </span>
+                  <p className="text-xs text-green-300 mono mt-0.5" data-testid={`arb-payout-${arb.eventId}-${arb.market}`}>
+                    Payout {formatArbMoney(arbGuaranteedPayout(arb, stakeAmount))}
+                  </p>
+                </div>
               </div>
               <div className="mt-3 space-y-2">
                 {arb.legs.map((leg, i) => (
@@ -210,9 +242,14 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
                       <p className="text-xs text-slate-500">{leg.book}</p>
                     </div>
                     <span className="odds-badge text-green-400 font-semibold">{formatOdds(leg.odds)}</span>
-                    <span className="text-cyan-400 mono text-xs shrink-0">
-                      ${((stakeTotal * leg.stakePercent) / 100).toFixed(0)}
-                    </span>
+                    <div className="text-right shrink-0">
+                      <p className="text-cyan-400 mono text-xs">
+                        {formatArbMoney(arbLegStake(stakeAmount, leg.stakePercent))}
+                      </p>
+                      <p className="text-green-300 mono text-xs">
+                        Pay {formatArbMoney(arbLegPayoutFromStake(leg, stakeAmount))}
+                      </p>
+                    </div>
                     {storedHttpsLink(leg.deepLink) && (
                       <BookOpenLink bookTitle={leg.book} deepLink={leg.deepLink} />
                     )}
@@ -221,7 +258,7 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <FillArbitrageButton legs={arb.legs} testId={fillTestId(arb)} />
-                <ShareArbitrageButton arb={arb} stakeTotal={stakeTotal} testId={shareTestId(arb)} />
+                <ShareArbitrageButton arb={arb} stakeTotal={stakeAmount} testId={shareTestId(arb)} />
               </div>
             </div>
           )
@@ -255,7 +292,7 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
                   title="Sort by book"
                 >
                   <div className="flex items-center gap-1">
-                    Legs (stake split for ${stakeTotal})
+                    Legs (stake split for {formatArbMoney(stakeAmount)})
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
@@ -327,14 +364,19 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
                               {storedHttpsLink(leg.deepLink) && (
                                 <BookOpenLink bookTitle={leg.book} deepLink={leg.deepLink} stopPropagation />
                               )}
-                              <span className="text-cyan-400 mono text-xs ml-auto shrink-0">
-                                ${((stakeTotal * leg.stakePercent) / 100).toFixed(2)}
-                              </span>
+                              <div className="text-right ml-auto shrink-0">
+                                <p className="text-cyan-400 mono text-xs">
+                                  {formatArbMoney(arbLegStake(stakeAmount, leg.stakePercent))}
+                                </p>
+                                <p className="text-green-300 mono text-xs">
+                                  Pay {formatArbMoney(arbLegPayoutFromStake(leg, stakeAmount))}
+                                </p>
+                              </div>
                             </div>
                           ))}
                           <div className="flex flex-wrap items-center gap-2">
                             <FillArbitrageButton legs={arb.legs} testId={fillTestId(arb)} />
-                            <ShareArbitrageButton arb={arb} stakeTotal={stakeTotal} testId={shareTestId(arb)} />
+                            <ShareArbitrageButton arb={arb} stakeTotal={stakeAmount} testId={shareTestId(arb)} />
                           </div>
                         </div>
                       </td>
@@ -342,6 +384,12 @@ export default function ArbitrageFinder({ arbs, scores }: Props) {
                         <span className={`font-bold mono ${getProfitColor(arb.profitPercent)}`}>
                           +{arb.profitPercent.toFixed(2)}%
                         </span>
+                        <p
+                          className="text-xs text-green-300 mono mt-1"
+                          data-testid={`arb-payout-${arb.eventId}-${arb.market}`}
+                        >
+                          Payout {formatArbMoney(arbGuaranteedPayout(arb, stakeAmount))}
+                        </p>
                       </td>
                       <td className="py-3 px-4 text-center">
                         <span
