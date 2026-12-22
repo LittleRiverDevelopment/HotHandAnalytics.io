@@ -43,6 +43,7 @@ import { syncWatchlist } from '@/lib/use-watchlist'
 import ExchangeDeltaBoard from './ExchangeDelta'
 import MobileBottomNav from './MobileBottomNav'
 import LiveScoreBadge, { findScoreForGame } from './LiveScore'
+import ScoresTicker from './ScoresTicker'
 import { OddsEvent, ScoreEvent, LineDiscrepancy, EVBet, ArbitrageOpportunity, PlayerProp, BOARD_SPORTS, TENNIS_SPORT_KEY, type BoardSportKey } from '@/lib/types'
 import { findLineDiscrepancies, findEVBets, findArbitrageOpportunities, stripAltMarkets, filterUpcomingOrLiveEvents, lineShopRowsForSports } from '@/lib/odds-utils'
 import { MOCK_EVENTS } from '@/lib/mock-data'
@@ -798,6 +799,7 @@ export default function Dashboard() {
             )}
           </nav>
         </div>
+        <ScoresTicker />
       </header>
 
       {error && (

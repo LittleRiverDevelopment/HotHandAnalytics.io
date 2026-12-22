@@ -264,3 +264,76 @@ input[type="number"] {
   background: #22c55e;
   cursor: pointer;
 }
+
+.scores-ticker {
+  overflow: hidden;
+  border-bottom: 1px solid var(--sharp-border);
+  background: rgba(10, 11, 15, 0.92);
+}
+
+.scores-ticker-track {
+  display: flex;
+  width: max-content;
+  animation-name: scores-ticker-scroll;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.scores-ticker:hover .scores-ticker-track {
+  animation-play-state: paused;
+}
+
+.scores-ticker-group {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.45rem 1.25rem 0.45rem 0;
+}
+
+.scores-ticker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: #cbd5e1;
+}
+
+.scores-ticker-sport {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #4ade80;
+}
+
+.scores-ticker-match {
+  font-family: 'JetBrains Mono', monospace;
+  color: #e2e8f0;
+}
+
+.scores-ticker-at {
+  color: #64748b;
+}
+
+.scores-ticker-status {
+  color: #94a3b8;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.scores-ticker-live {
+  color: #f87171;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+@keyframes scores-ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scores-ticker-track {
+    animation: none;
+  }
+}

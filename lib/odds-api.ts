@@ -428,6 +428,44 @@ function setScoresCache(key: string, entry: ScoresCacheEntry): void {
   }
 }
 
+export interface CachedScoresSnapshot {
+  sport: string
+  timestamp: number
+  scores: ScoreEvent[]
+}
+
+export interface CachedOddsSnapshot {
+  sport: string
+  timestamp: number
+  events: OddsEvent[]
+}
+
+/**
+ * Scores already stored for every sport. Ignores the short live TTL so a ticker
+ * can keep showing the last saved numbers. Does not call The Odds API.
+ */
+export function peekCachedScores(): CachedScoresSnapshot[] {
+  const snapshots: CachedScoresSnapshot[] = []
+  for (const [sport, entry] of Object.entries(getScoresCache())) {
+    if (!entry || !Array.isArray(entry.data)) continue
+    const timestamp = typeof entry.timestamp === 'number' && Number.isFinite(entry.timestamp) ? entry.timestamp : 0
+    snapshots.push({ sport, timestamp, scores: entry.data })
+  }
+  return snapshots
+}
+
+/** Featured odds already stored for every board sport. Does not call The Odds API. */
+export function peekCachedOddsSports(): CachedOddsSnapshot[] {
+  const snapshots: CachedOddsSnapshot[] = []
+  for (const sport of SPORTS) {
+    const entry = getCacheEntry(oddsCacheKey(sport.key, ['h2h', 'spreads', 'totals']))
+    if (!entry || !Array.isArray(entry.data)) continue
+    const timestamp = typeof entry.timestamp === 'number' && Number.isFinite(entry.timestamp) ? entry.timestamp : 0
+    snapshots.push({ sport: sport.key, timestamp, events: entry.data })
+  }
+  return snapshots
+}
+
 /**
  * Live/recent scores for a sport. Uses The Odds API `/scores` endpoint, which
  * returns in-progress and completed games from the last `daysFrom` days.
