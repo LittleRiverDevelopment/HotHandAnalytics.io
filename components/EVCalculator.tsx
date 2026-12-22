@@ -2,7 +2,7 @@
 
 import { Fragment, useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { Calculator, TrendingUp, Zap, AlertTriangle, ArrowUpDown, Download, ChevronDown, ChevronUp } from 'lucide-react'
+import { Calculator, AlertTriangle, ArrowUpDown, Download, ChevronDown, ChevronUp } from 'lucide-react'
 import { EVBet, ScoreEvent } from '@/lib/types'
 import { formatOdds, formatOddsTimestamp } from '@/lib/odds-utils'
 import { format } from 'date-fns'
@@ -154,13 +154,6 @@ export default function EVCalculator({ evBets, scores }: Props) {
     return Math.round(bankroll * fractionalKelly)
   }
   
-  const totalExpectedValue = useMemo(() => {
-    return sortedBets.reduce((sum, bet) => {
-      const betAmount = getKellyBet(bet.kellyCriterion)
-      return sum + (betAmount * bet.ev)
-    }, 0)
-  }, [sortedBets, bankroll])
-
   const visibleBets = sortedBets.slice(0, VISIBLE_ROW_CAP)
   
   return (
@@ -168,7 +161,7 @@ export default function EVCalculator({ evBets, scores }: Props) {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
           <Calculator className="w-5 h-5 text-green-400 shrink-0" />
-          <h2 className="text-lg font-semibold">Positive EV Finder</h2>
+          <h2 className="board-label text-xl font-semibold tracking-wide">Positive EV Finder</h2>
           <span className="text-sm text-slate-400">
             {sortedBets.length}
             {sortedBets.length > VISIBLE_ROW_CAP && (
@@ -242,39 +235,6 @@ export default function EVCalculator({ evBets, scores }: Props) {
         </div>
       </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="card p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-slate-400">Total +EV Bets</span>
-            <Zap className="w-4 h-4 text-yellow-400" />
-          </div>
-          <p className="text-2xl font-bold mt-1">{sortedBets.length}</p>
-        </div>
-        
-        <div className="card p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-slate-400">Avg EV%</span>
-            <TrendingUp className="w-4 h-4 text-green-400" />
-          </div>
-          <p className="text-2xl font-bold mt-1 text-green-400">
-            {sortedBets.length > 0 
-              ? (sortedBets.reduce((sum, b) => sum + b.evPercent, 0) / sortedBets.length).toFixed(1)
-              : '0.0'
-            }%
-          </p>
-        </div>
-        
-        <div className="card p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-slate-400">Expected Value</span>
-            <Calculator className="w-4 h-4 text-cyan-400" />
-          </div>
-          <p className="text-2xl font-bold mt-1 text-cyan-400">
-            ${totalExpectedValue.toFixed(2)}
-          </p>
-        </div>
-      </div>
-      
       <div className="md:hidden space-y-2">
         {visibleBets.map(bet => {
           const rowKey = `${marketFilter}-${bet.eventId}-${bet.selection}-${bet.book}`
@@ -321,7 +281,7 @@ export default function EVCalculator({ evBets, scores }: Props) {
               </div>
               <div className="mt-3 flex items-center justify-between gap-2 text-sm">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="odds-badge text-green-400 font-semibold">{formatOdds(bet.odds)}</span>
+                  <span className="odds-badge odds-price-phone text-green-400 font-semibold">{formatOdds(bet.odds)}</span>
                   <span className="text-slate-500 text-xs" data-testid="ev-fair">
                     {bet.fairSource === 'blend' ? `No-vig blend ${formatOdds(bet.fairOdds)}` : `fair ${formatOdds(bet.fairOdds)}`}
                   </span>
@@ -363,7 +323,7 @@ export default function EVCalculator({ evBets, scores }: Props) {
             <thead>
               <tr className="table-header border-b border-slate-700/50">
                 <th 
-                  className="text-left py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-left py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => setSortField('game')}
                 >
                   <div className="flex items-center gap-1">
@@ -371,17 +331,17 @@ export default function EVCalculator({ evBets, scores }: Props) {
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
-                <th className="text-left py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <th className="board-label text-left py-3 px-4 text-sm text-slate-400">
                   Selection
                 </th>
-                <th className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <th className="board-label text-center py-3 px-4 text-sm text-slate-400">
                   Odds
                 </th>
-                <th className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <th className="board-label text-center py-3 px-4 text-sm text-slate-400">
                   Fair Odds
                 </th>
                 <th 
-                  className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-center py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => setSortField('ev')}
                 >
                   <div className="flex items-center justify-center gap-1">
@@ -390,7 +350,7 @@ export default function EVCalculator({ evBets, scores }: Props) {
                   </div>
                 </th>
                 <th 
-                  className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-center py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => setSortField('confidence')}
                   title="Higher when estimated edge and Kelly fraction are larger vs the fair price"
                 >
@@ -400,7 +360,7 @@ export default function EVCalculator({ evBets, scores }: Props) {
                   </div>
                 </th>
                 <th 
-                  className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-center py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => setSortField('kelly')}
                 >
                   <div className="flex items-center justify-center gap-1">
@@ -409,7 +369,7 @@ export default function EVCalculator({ evBets, scores }: Props) {
                   </div>
                 </th>
                 <th 
-                  className="text-right py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-right py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => setSortField('time')}
                 >
                   <div className="flex items-center justify-end gap-1">
@@ -418,7 +378,7 @@ export default function EVCalculator({ evBets, scores }: Props) {
                   </div>
                 </th>
                 <th
-                  className="text-center py-3 px-4 text-xs font-medium text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-200"
+                  className="board-label text-center py-3 px-4 text-sm text-slate-400 cursor-pointer hover:text-slate-200"
                   onClick={() => setSortField('book')}
                 >
                   <div className="flex items-center justify-center gap-1">
@@ -468,7 +428,7 @@ export default function EVCalculator({ evBets, scores }: Props) {
                       </div>
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <span className="odds-badge text-green-400 font-semibold">
+                      <span className="odds-badge odds-price text-green-400 font-semibold">
                         {formatOdds(bet.odds)}
                       </span>
                     </td>

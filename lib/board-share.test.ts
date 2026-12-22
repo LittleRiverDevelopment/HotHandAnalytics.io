@@ -342,7 +342,7 @@ test('copy link keeps the current sport, all-sports scope, and filters', () => {
   assert.equal(read.dir, 'asc')
 
   const compact = mergeBoardLink(search, {
-    tab: 'ev',
+    tab: 'discrepancies',
     sport: 'basketball_nba',
     scope: 'sport',
     market: 'all',
@@ -355,6 +355,7 @@ test('copy link keeps the current sport, all-sports scope, and filters', () => {
     dir: 'desc',
   })
   assert.equal(compact, '')
+  assert.equal(mergeBoardLink('', { tab: 'ev' }), '?tab=ev')
 })
 
 test('a bad query does not invent a sport or a backwards odds range', () => {

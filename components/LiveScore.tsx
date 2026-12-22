@@ -49,7 +49,7 @@ export default function LiveScoreBadge({ score, homeTeam, awayTeam, commenceTime
     if (!numbers) return null
     return (
       <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-700/40 border border-slate-600/50 text-xs font-mono shrink-0">
-        <span className="text-slate-400 font-semibold tracking-wide">FINAL</span>
+        <span className="board-label text-slate-400">FINAL</span>
         <span className="text-slate-200">{numbers}</span>
       </span>
     )
@@ -61,7 +61,7 @@ export default function LiveScoreBadge({ score, homeTeam, awayTeam, commenceTime
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
         <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-500" />
       </span>
-      <span className="text-red-400 font-semibold tracking-wide">LIVE</span>
+      <span className="board-label text-red-400">LIVE</span>
       {numbers && <span className="text-slate-200">{numbers}</span>}
     </span>
   )
