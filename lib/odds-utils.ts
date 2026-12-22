@@ -549,7 +549,7 @@ function blendFairByKey(event: OddsEvent, kind: MarketKind): Map<string, number>
     }
   }
   const fair = new Map<string, number>()
-  for (const [key, probs] of samples) {
+  for (const [key, probs] of Array.from(samples)) {
     if (probs.length < 2) continue
     const mean = probs.reduce((sum, value) => sum + value, 0) / probs.length
     if (mean > 0 && mean < 1) fair.set(key, mean)
@@ -942,13 +942,13 @@ export function findLowHoldMarkets(events: OddsEvent[]): LowHoldMarket[] {
 
       if (kind === 'h2h') {
         if (best.size !== 2) continue
-        const entries = [...best.values()]
+        const entries = Array.from(best.values())
         pushPair(entries[0], entries[1], `${event.id}|h2h`)
         continue
       }
 
       const used = new Set<string>()
-      for (const [key, entry] of best) {
+      for (const [key, entry] of Array.from(best)) {
         if (used.has(key)) continue
         const opposingKey = getOpposingArbKey(kind, key, event.home_team, event.away_team)
         if (!opposingKey || opposingKey === key) continue
