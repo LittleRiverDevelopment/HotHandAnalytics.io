@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { readCachedTickerItems, tickerScoreLabel, tickerTeamLabel, type TickerItem } from '@/lib/scores-ticker'
 
 const CACHE_POLL_MS = 4000
@@ -35,8 +35,16 @@ function TickerChip({ item }: { item: TickerItem }) {
   )
 }
 
+function canPauseForMouse(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches
+}
+
 export default function ScoresTicker() {
   const [items, setItems] = useState<TickerItem[]>([])
+  const trackRef = useRef<HTMLDivElement>(null)
+  const pausedRef = useRef(false)
+  const progressRef = useRef(0)
 
   useEffect(() => {
     const read = () => setItems(readCachedTickerItems())
@@ -49,9 +57,40 @@ export default function ScoresTicker() {
     }
   }, [])
 
+  const durationSec = Math.max(18, items.length * 6)
+
+  useEffect(() => {
+    if (items.length === 0) return
+    const track = trackRef.current
+    if (!track) return
+
+    let frame = 0
+    let last = performance.now()
+    const durationMs = durationSec * 1000
+
+    const paint = () => {
+      const x = -50 + progressRef.current * 50
+      track.style.transform = `translate3d(${x}%, 0, 0)`
+    }
+
+    paint()
+
+    const tick = (now: number) => {
+      const delta = now - last
+      last = now
+      if (!pausedRef.current) {
+        progressRef.current = (progressRef.current + delta / durationMs) % 1
+        paint()
+      }
+      frame = window.requestAnimationFrame(tick)
+    }
+
+    frame = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(frame)
+  }, [items.length, durationSec])
+
   if (items.length === 0) return null
 
-  const duration = Math.max(18, items.length * 6)
   const loop = items.length === 1 ? [...items, ...items] : items
 
   return (
@@ -59,10 +98,17 @@ export default function ScoresTicker() {
       className="scores-ticker"
       data-testid="scores-ticker"
       aria-label="Cached scores and games"
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse' && canPauseForMouse()) pausedRef.current = true
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') pausedRef.current = false
+      }}
     >
       <div
+        ref={trackRef}
         className="scores-ticker-track"
-        style={{ animationDuration: `${duration}s` }}
+        style={{ transform: 'translate3d(-50%, 0, 0)' }}
       >
         <div className="scores-ticker-group">
           {loop.map((item, index) => (

@@ -274,15 +274,8 @@ input[type="number"] {
 .scores-ticker-track {
   display: flex;
   width: max-content;
-  animation-name: scores-ticker-scroll;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .scores-ticker:hover .scores-ticker-track {
-    animation-play-state: paused;
-  }
+  transform: translate3d(-50%, 0, 0);
+  will-change: transform;
 }
 
 .scores-ticker-group {
@@ -329,13 +322,3 @@ input[type="number"] {
   letter-spacing: 0.04em;
 }
 
-@keyframes scores-ticker-scroll {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scores-ticker-track {
-    animation: none;
-  }
-}
