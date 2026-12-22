@@ -76,6 +76,8 @@ export interface LineDiscrepancy {
   isAltLine?: boolean
   /** Pinnacle no-vig price for this selection, when both sides are quoted */
   fairOdds?: number
+  /** No-vig average of the other cached books that quote both sides */
+  blendFairOdds?: number
   /** Set when a row is part of a multi-sport Line Shop */
   sportTitle?: string
   /** The Odds API sport key, market kind, side, and number. Used to save the exact pick. */
@@ -93,7 +95,11 @@ export interface EVBet {
   selection: string
   odds: number
   book: string
+  /** Pinnacle no-vig when both sides are cached. The no-vig blend when one side is missing. */
   fairOdds: number
+  fairSource: 'pinnacle' | 'blend'
+  /** No-vig blend of the cached books, when at least two quote both sides. */
+  blendFairOdds?: number
   /** ISO timestamp from The Odds API: Pinnacle market `last_update`, else book `last_update` */
   pinnacleLastUpdate: string
   ev: number
