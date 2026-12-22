@@ -247,8 +247,8 @@ input[type="number"] {
 .odds-range input[type='range']::-webkit-slider-thumb {
   pointer-events: auto;
   appearance: none;
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
   border-radius: 999px;
   border: 2px solid #dcfce7;
   background: #22c55e;
@@ -257,8 +257,8 @@ input[type="number"] {
 
 .odds-range input[type='range']::-moz-range-thumb {
   pointer-events: auto;
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
   border-radius: 999px;
   border: 2px solid #dcfce7;
   background: #22c55e;

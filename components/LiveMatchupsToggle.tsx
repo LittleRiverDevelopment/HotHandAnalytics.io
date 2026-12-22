@@ -15,13 +15,15 @@ export function useShowLiveMatchups() {
 export default function LiveMatchupsToggle({
   checked,
   onChange,
+  className,
 }: {
   checked: boolean
   onChange: (on: boolean) => void
+  className?: string
 }) {
   return (
     <label
-      className="flex items-center gap-2 min-h-[44px] shrink-0 text-sm text-slate-300 cursor-pointer select-none"
+      className={className ?? 'flex items-center gap-2 min-h-[44px] shrink-0 text-sm text-slate-300 cursor-pointer select-none'}
       title="On shows in-progress games. Off hides them. Upcoming and finished games stay."
     >
       <input

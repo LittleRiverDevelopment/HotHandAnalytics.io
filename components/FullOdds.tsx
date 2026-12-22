@@ -6,6 +6,7 @@ import BookFilter, { bookOptions } from './BookFilter'
 import BookOpenLink from './BookOpenLink'
 import { StartTime, findScoreForGame } from './LiveScore'
 import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
+import BoardFiltersMenu, { BOARD_FILTER_CONTROL } from './BoardFiltersMenu'
 import {
   filterFullOddsGames,
   formatQuotePoint,
@@ -273,6 +274,11 @@ export default function FullOdds({ sportKey, sportTitle, scores }: Props) {
     [cached.games]
   )
   const activeBook = books.includes(bookFilter) ? bookFilter : 'all'
+  const activeFilterCount = [
+    !showLiveMatchups,
+    activeBook !== 'all',
+    market !== 'all',
+  ].filter(Boolean).length
   const games = useMemo(
     () => filterFullOddsGames(cached.games, {
       market,
@@ -305,18 +311,29 @@ export default function FullOdds({ sportKey, sportTitle, scores }: Props) {
         </div>
         {cached.cached && (
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <LiveMatchupsToggle checked={showLiveMatchups} onChange={setShowLiveMatchups} />
-            <BookFilter value={activeBook} books={books} onChange={setBookFilter} />
-            <select
-              aria-label="Market"
-              value={market}
-              onChange={event => setMarket(event.target.value as FullOddsMarketFilter)}
-              className="flex-1 sm:flex-none min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500"
-            >
-              {MARKETS.map(option => (
-                <option key={option.id} value={option.id}>{option.label}</option>
-              ))}
-            </select>
+            <BoardFiltersMenu activeCount={activeFilterCount}>
+              <LiveMatchupsToggle
+                checked={showLiveMatchups}
+                onChange={setShowLiveMatchups}
+                className="flex items-center gap-2 min-h-[44px] text-sm text-slate-300 cursor-pointer select-none"
+              />
+              <BookFilter
+                value={activeBook}
+                books={books}
+                onChange={setBookFilter}
+                className={BOARD_FILTER_CONTROL}
+              />
+              <select
+                aria-label="Market"
+                value={market}
+                onChange={event => setMarket(event.target.value as FullOddsMarketFilter)}
+                className={BOARD_FILTER_CONTROL}
+              >
+                {MARKETS.map(option => (
+                  <option key={option.id} value={option.id}>{option.label}</option>
+                ))}
+              </select>
+            </BoardFiltersMenu>
           </div>
         )}
       </div>
