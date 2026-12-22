@@ -19,7 +19,6 @@ const config: Config = {
       },
       fontFamily: {
         mono: ['JetBrains Mono', 'monospace'],
-        condensed: ['Barlow Condensed', 'Arial Narrow', 'sans-serif'],
       }
     },
   },
