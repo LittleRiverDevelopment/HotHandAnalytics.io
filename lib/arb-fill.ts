@@ -20,6 +20,15 @@ function isPinnacle(book: string): boolean {
   return book.trim().toLowerCase() === 'pinnacle'
 }
 
+/**
+ * The stored https link a phone tap should open for this leg.
+ * A missing link, an http link, or Pinnacle is not a tap. No homepage is filled in.
+ */
+export function phoneArbLegHref(leg: ArbFillSide): string | undefined {
+  if (isPinnacle(leg.book)) return undefined
+  return storedHttpsLink(leg.deepLink)
+}
+
 function joinBooks(books: string[]): string {
   if (books.length === 2) return `${books[0]} and ${books[1]}`
   if (books.length < 2) return books[0] ?? ''
