@@ -232,7 +232,7 @@ export default function AccountAuth() {
     <div className="flex items-center gap-1.5 min-w-0">
       {user ? (
         <>
-          <span className="text-xs text-slate-200 truncate max-w-[6.5rem] sm:max-w-[14rem]" title={label}>
+          <span className="hidden sm:inline text-xs text-slate-200 truncate max-w-[6.5rem] sm:max-w-[14rem]" title={label}>
             {label}
           </span>
           <button type="button" onClick={handleSignOut} disabled={busy} className={headerButton} aria-label="Sign out">
@@ -243,7 +243,7 @@ export default function AccountAuth() {
       ) : (
         <>
           <span className="hidden md:inline text-xs text-slate-400 whitespace-nowrap">Signed out</span>
-          <button type="button" onClick={() => { setOpen(true); setError(''); setNotice('') }} className={`${headerButton} inline-flex items-center gap-1.5`}>
+          <button type="button" onClick={() => { setOpen(true); setError(''); setNotice('') }} className={`${headerButton} inline-flex items-center gap-1.5`} aria-label="Sign in">
             <LogIn className="w-4 h-4" aria-hidden="true" />
             Sign in
           </button>
