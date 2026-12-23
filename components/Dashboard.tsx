@@ -648,6 +648,46 @@ export default function Dashboard() {
       refreshTitle={tennisSelected ? tennisCreditNote : undefined}
     />
   )
+  const changeSport = (next: BoardSportKey) => {
+    if (next === TENNIS_SPORT_KEY) {
+      tennisArmed.current = true
+      setActiveTab('discrepancies')
+      setShopScope('sport')
+      setTennisHold(false)
+      setDiscrepancies([])
+      setEvBets([])
+      setArbs([])
+      setEvents([])
+      setIsLoading(true)
+    }
+    setSelectedSport(next)
+  }
+
+  const sportSelect = (className: string) => (
+    <select
+      value={selectedSport}
+      onChange={(e) => changeSport(e.target.value as BoardSportKey)}
+      aria-label="Sport"
+      className={className}
+    >
+      {BOARD_SPORTS.map(sport => (
+        <option key={sport.key} value={sport.key}>{sport.title}</option>
+      ))}
+    </select>
+  )
+
+  const adminButton = (className: string) => isAdmin ? (
+    <button
+      type="button"
+      onClick={() => setShowSettings(true)}
+      title="Admin"
+      aria-label="Admin"
+      className={className}
+    >
+      <SettingsIcon className="w-4 h-4" />
+    </button>
+  ) : null
+
   const allSportsFreshness = (
     <DataFreshnessStrip
       isLive={allShopPulled && allShopRows.length > 0}
@@ -676,13 +716,13 @@ export default function Dashboard() {
         <ScoresTicker />
         <header className="backdrop-blur-xl bg-[#0a0b0f]/90 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-3 h-12 lg:h-14">
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="p-1 lg:p-1.5 bg-green-500/10 rounded-lg">
+          <div className="flex items-center justify-between gap-2 sm:gap-3 h-12 lg:h-14">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="p-1 lg:p-1.5 bg-green-500/10 rounded-lg shrink-0">
                 <Crosshair className="w-4 h-4 text-green-400" />
               </div>
-              <div className="leading-tight">
-                <h1 className="font-bold text-base lg:text-lg tracking-tight">
+              <div className="leading-tight min-w-0">
+                <h1 className="font-bold text-base lg:text-lg tracking-tight truncate">
                   Line<span className="text-green-400">Snipe</span>
                 </h1>
               </div>
@@ -699,45 +739,18 @@ export default function Dashboard() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2 shrink-0">
               <AccountAuth />
-              <select
-                value={selectedSport}
-                onChange={(e) => {
-                  const next = e.target.value as BoardSportKey
-                  if (next === TENNIS_SPORT_KEY) {
-                    tennisArmed.current = true
-                    setActiveTab('discrepancies')
-                    setShopScope('sport')
-                    setTennisHold(false)
-                    setDiscrepancies([])
-                    setEvBets([])
-                    setArbs([])
-                    setEvents([])
-                    setIsLoading(true)
-                  }
-                  setSelectedSport(next)
-                }}
-                aria-label="Sport"
-                className="min-w-0 max-w-[38vw] sm:max-w-[11rem] bg-slate-800/50 border border-slate-700 rounded-lg px-2 sm:px-3 py-2 text-sm focus:outline-none focus:border-green-500"
-              >
-                {BOARD_SPORTS.map(sport => (
-                  <option key={sport.key} value={sport.key}>{sport.title}</option>
-                ))}
-              </select>
-
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setShowSettings(true)}
-                  title="Admin"
-                  aria-label="Admin"
-                  className="p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-slate-800/50 hover:bg-slate-700/50 transition-colors"
-                >
-                  <SettingsIcon className="w-4 h-4" />
-                </button>
-              )}
+              <div className="hidden lg:block">
+                {sportSelect('max-w-[11rem] bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500')}
+              </div>
+              {adminButton('hidden lg:flex p-2.5 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-slate-800/50 hover:bg-slate-700/50 transition-colors')}
             </div>
+          </div>
+
+          <div className="lg:hidden flex items-center gap-2 pt-1 pb-2">
+            {sportSelect('min-w-0 flex-1 min-h-[44px] bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500')}
+            {adminButton('p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-slate-800/50 hover:bg-slate-700/50 transition-colors')}
           </div>
 
           <nav aria-label="Features" className="hidden lg:block pb-2">
