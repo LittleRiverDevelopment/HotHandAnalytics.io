@@ -19,6 +19,10 @@ import {
 } from '@/lib/parlay-slot-share'
 import { HOT_HAND_INSIGNIA_PATH, publicAsset } from '@/lib/public-asset'
 import type { BoardSportKey } from '@/lib/types'
+import ParlayFillWalkthrough, {
+  ParlayFillStartButton,
+  scrollParlayFillChecklistIntoView,
+} from './ParlayFillWalkthrough'
 
 interface Props {
   sportKey: BoardSportKey
@@ -85,6 +89,8 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
   const [leverDown, setLeverDown] = useState(false)
   const [busy, setBusy] = useState(false)
   const [shareStatus, setShareStatus] = useState<string | null>(null)
+  const [fillStarted, setFillStarted] = useState(false)
+  const [fillBlocked, setFillBlocked] = useState(false)
   const [spinPool, setSpinPool] = useState<ParlayLeg[]>([])
   const timers = useRef<number[]>([])
   const spinningMask = useRef<boolean[]>([false, false, false])
@@ -105,11 +111,36 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
     spinningMask.current = Array.from({ length: count }, () => false)
     setBusy(false)
     setShareStatus(null)
+    setFillStarted(false)
+    setFillBlocked(false)
     setSpinPool([])
     clearTimers()
   }, [sportKey, sportTitle, allSports, pricedAt, clearTimers])
 
   useEffect(() => () => clearTimers(), [clearTimers])
+
+  useEffect(() => {
+    if (!ticket || busy) return
+    document.querySelector('[data-testid="parlay-fill-start"]')?.scrollIntoView({
+      block: 'center',
+      behavior: 'smooth',
+    })
+  }, [ticket, busy])
+
+  useEffect(() => {
+    if (!fillStarted) return
+    scrollParlayFillChecklistIntoView()
+    const onReturn = () => {
+      if (document.visibilityState === 'hidden') return
+      scrollParlayFillChecklistIntoView()
+    }
+    window.addEventListener('focus', onReturn)
+    document.addEventListener('visibilitychange', onReturn)
+    return () => {
+      window.removeEventListener('focus', onReturn)
+      document.removeEventListener('visibilitychange', onReturn)
+    }
+  }, [fillStarted])
 
   const locked = board.kind === 'locked'
   const reelCount = board.kind === 'ready' ? board.reelCount : 3
@@ -130,6 +161,8 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
     if (board.kind !== 'ready' || busy) return
     clearTimers()
     setShareStatus(null)
+    setFillStarted(false)
+    setFillBlocked(false)
     setTicket(null)
     setBusy(true)
     setLeverDown(true)
@@ -270,15 +303,24 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
                   <p className="text-xs text-amber-100/70 mt-1">
                     {ticket.book} · +{ticket.priceEdge.toFixed(1)}% price edge · {money(toWin)} to win on {money(PARLAY_SLOT_STAKE)}
                   </p>
-                  <button
-                    type="button"
-                    data-testid="parlay-slot-share"
-                    onClick={() => { void onShare() }}
-                    className="mt-3 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 text-sm rounded-lg border border-amber-500/50 bg-black/30 text-amber-100 hover:border-amber-300"
-                  >
-                    <Share2 className="w-4 h-4" />
-                    Share
-                  </button>
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="parlay-slot-share"
+                      onClick={() => { void onShare() }}
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 text-sm rounded-lg border border-amber-500/50 bg-black/30 text-amber-100 hover:border-amber-300"
+                    >
+                      <Share2 className="w-4 h-4" />
+                      Share
+                    </button>
+                    <ParlayFillStartButton
+                      ticket={ticket}
+                      onStarted={blocked => {
+                        if (blocked) setFillBlocked(true)
+                        setFillStarted(true)
+                      }}
+                    />
+                  </div>
                   {shareStatus && (
                     <p role="status" className={`mt-1 text-xs ${shareStatus === 'Saved' ? 'text-green-300' : 'text-amber-300'}`}>
                       {shareStatus}
@@ -294,7 +336,7 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
           </div>
           <div className="parlay-plinth" aria-hidden="true" />
           <div className="parlay-lever-mount" aria-hidden="true" />
-          <span className="parlay-lever-hint" aria-hidden="true">spin me</span>
+          <span className="parlay-lever-hint" aria-hidden="true">SPIN ME</span>
           <button
             type="button"
             data-testid="parlay-slot-lever"
@@ -314,6 +356,14 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
           </button>
         </div>
       </div>
+
+      {ticket && !busy && fillStarted && (
+        <ParlayFillWalkthrough
+          key={`${ticket.book}-${ticket.legs.map(leg => leg.eventId).join('-')}`}
+          ticket={ticket}
+          blockedOnStart={fillBlocked}
+        />
+      )}
     </section>
   )
 }

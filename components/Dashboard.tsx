@@ -588,9 +588,9 @@ export default function Dashboard() {
 
   const tabs = [
     { id: 'discrepancies', label: 'Line Shop', icon: TrendingUp },
-    { id: 'parlay', label: 'Parlay Builder', icon: Dices },
     { id: 'ev', label: 'Positive EV', icon: Calculator },
     { id: 'arbitrage', label: 'Arbitrage', icon: Scale },
+    { id: 'parlay', label: 'Parlay Builder', icon: Dices },
     { id: 'model', label: 'Model', icon: Target },
     { id: 'watchlist', label: 'Watchlist', icon: Bookmark },
     { id: 'odds', label: 'Odds', icon: Table2 },
