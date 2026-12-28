@@ -150,6 +150,6 @@ test('the card draws the provided Hot Hand JPG insignia in the header and footer
   }
   drawParlaySlotShare(ctx, spec, {} as CanvasImageSource)
   assert.equal(draws.length, 2)
-  assert.equal(draws[0].size, 72)
-  assert.equal(draws[1].size, 32)
+  assert.equal(draws[0].size, 128)
+  assert.equal(draws[1].size, 52)
 })

@@ -124,22 +124,22 @@ export function drawParlaySlotShare(
   ctx.fillStyle = '#0a0b0f'
   ctx.fillRect(0, 0, width, height)
 
-  const mark = 72
-  drawInsignia(ctx, insignia, pad, 20, mark)
-  const brandX = pad + mark + 16
-  const rightX = Math.round(width * 0.46)
-  drawFitted(ctx, HOT_HAND_NAME, brandX, 36, rightX - brandX - 16, '700 40px Inter, system-ui, sans-serif', '#f8fafc')
+  const mark = 128
+  drawInsignia(ctx, insignia, pad, 12, mark)
+  const brandX = pad + mark + 18
+  const rightX = Math.round(width * 0.48)
+  drawFitted(ctx, HOT_HAND_NAME, brandX, 54, rightX - brandX - 16, '700 40px Inter, system-ui, sans-serif', '#f8fafc')
 
   const rightW = width - pad - rightX
-  drawFitted(ctx, spec.title, rightX, 24, rightW, '700 28px Inter, system-ui, sans-serif', '#f8fafc')
-  drawFitted(ctx, spec.detail, rightX, 58, rightW, '500 16px Inter, system-ui, sans-serif', '#cbd5e1')
-  drawFitted(ctx, spec.timestampLabel, rightX, 82, rightW, '600 16px Inter, system-ui, sans-serif', '#e2e8f0')
+  drawFitted(ctx, spec.title, rightX, 30, rightW, '700 28px Inter, system-ui, sans-serif', '#f8fafc')
+  drawFitted(ctx, spec.detail, rightX, 68, rightW, '500 16px Inter, system-ui, sans-serif', '#cbd5e1')
+  drawFitted(ctx, spec.timestampLabel, rightX, 96, rightW, '600 16px Inter, system-ui, sans-serif', '#e2e8f0')
 
   ctx.fillStyle = '#22c55e'
-  ctx.fillRect(pad, 112, width - pad * 2, 3)
+  ctx.fillRect(pad, 152, width - pad * 2, 3)
 
-  const footerH = 56
-  const top = 132
+  const footerH = 68
+  const top = 168
   const gap = 12
   const rowH = spec.legs.length === 0 ? 80 : (height - footerH - top - gap * Math.max(0, spec.legs.length - 1) - 16) / Math.max(spec.legs.length, 1)
 
@@ -165,13 +165,13 @@ export function drawParlaySlotShare(
   })
 
   const footerY = height - footerH + 8
-  drawInsignia(ctx, insignia, pad, footerY, 32)
+  drawInsignia(ctx, insignia, pad, footerY, 52)
   drawFitted(
     ctx,
     `${HOT_HAND_NAME}  ·  ${HOT_HAND_URL}`,
-    pad + 44,
-    footerY + 4,
-    width - pad * 2 - 280,
+    pad + 64,
+    footerY + 14,
+    width - pad * 2 - 300,
     '600 20px Inter, system-ui, sans-serif',
     '#e2e8f0'
   )
@@ -179,7 +179,7 @@ export function drawParlaySlotShare(
   ctx.fillStyle = '#e2e8f0'
   ctx.textAlign = 'right'
   ctx.textBaseline = 'top'
-  ctx.fillText(spec.payoutLabel, width - pad, footerY + 6)
+  ctx.fillText(spec.payoutLabel, width - pad, footerY + 14)
   ctx.textAlign = 'left'
 }
 
