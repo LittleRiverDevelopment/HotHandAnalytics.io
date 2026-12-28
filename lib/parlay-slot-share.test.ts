@@ -111,6 +111,9 @@ function recordingContext(): { ctx: ShareDrawContext; texts: DrawnText[] } {
     },
     translate() {},
     rotate() {},
+    clip() {},
+    arc() {},
+    drawImage() {},
   }
   return { ctx, texts }
 }
@@ -126,7 +129,7 @@ test('the parlay slot card is the Line Shop X size', () => {
   assert.equal(spec.oddsLabel, '+909')
 })
 
-test('the card uses the Hot Hand mark, site URL, and plain-text book names', () => {
+test('the card uses the Hot Hand name, site URL, and plain-text book names', () => {
   const spec = buildParlaySlotShareSpec(ticket(), new Date('2026-12-27T20:00:00.000Z'))
   const { ctx, texts } = recordingContext()
   drawParlaySlotShare(ctx, spec)
@@ -136,4 +139,17 @@ test('the card uses the Hot Hand mark, site URL, and plain-text book names', () 
   assert.equal(drawn.includes('BetMGM'), true)
   assert.equal(drawn.some(text => /draftkings\.com|fanduel\.com|logo/i.test(text)), false)
   assert.equal(spec.legs.every(leg => leg.book === 'BetMGM'), true)
+})
+
+test('the card draws the circular Hot Hand insignia in the header and footer', () => {
+  const spec = buildParlaySlotShareSpec(ticket(), new Date('2026-12-27T20:00:00.000Z'))
+  const { ctx } = recordingContext()
+  const draws: Array<{ x: number; y: number; size: number }> = []
+  ctx.drawImage = (_image, x, y, w) => {
+    draws.push({ x, y, size: w })
+  }
+  drawParlaySlotShare(ctx, spec, {} as CanvasImageSource)
+  assert.equal(draws.length, 2)
+  assert.equal(draws[0].size, 72)
+  assert.equal(draws[1].size, 32)
 })

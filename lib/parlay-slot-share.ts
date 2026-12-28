@@ -3,12 +3,12 @@ import { formatOdds } from './odds-utils'
 import {
   HOT_HAND_NAME,
   HOT_HAND_URL,
-  drawHotHandMark,
   fitText,
   formatShareTimestamp,
   type ShareDrawContext,
 } from './board-share'
 import { PARLAY_SLOT_STAKE } from './parlay-slot'
+import { HOT_HAND_INSIGNIA_PATH, publicAsset } from './public-asset'
 
 export const PARLAY_SLOT_SHARE = { width: 1200, height: 675 } as const
 
@@ -99,8 +99,24 @@ function roundRect(ctx: ShareDrawContext, x: number, y: number, w: number, h: nu
   ctx.closePath()
 }
 
-/** 1200×675 X card. Hot Hand mark, site URL, plain-text book names, no sportsbook logos. */
-export function drawParlaySlotShare(ctx: ShareDrawContext, spec: ParlaySlotShareSpec) {
+function drawInsignia(ctx: ShareDrawContext, image: CanvasImageSource | null | undefined, x: number, y: number, size: number) {
+  if (!image || !ctx.drawImage) return
+  ctx.save()
+  if (ctx.clip && ctx.arc) {
+    ctx.beginPath()
+    ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2)
+    ctx.clip()
+  }
+  ctx.drawImage(image, x, y, size, size)
+  ctx.restore()
+}
+
+/** 1200×675 X card. Circular Hot Hand insignia, site URL, plain-text book names, no sportsbook logos. */
+export function drawParlaySlotShare(
+  ctx: ShareDrawContext,
+  spec: ParlaySlotShareSpec,
+  insignia?: CanvasImageSource | null
+) {
   const { width, height } = spec
   const pad = 28
   ctx.textAlign = 'left'
@@ -109,7 +125,7 @@ export function drawParlaySlotShare(ctx: ShareDrawContext, spec: ParlaySlotShare
   ctx.fillRect(0, 0, width, height)
 
   const mark = 72
-  drawHotHandMark(ctx, pad, 20, mark)
+  drawInsignia(ctx, insignia, pad, 20, mark)
   const brandX = pad + mark + 16
   const rightX = Math.round(width * 0.46)
   drawFitted(ctx, HOT_HAND_NAME, brandX, 36, rightX - brandX - 16, '700 40px Inter, system-ui, sans-serif', '#f8fafc')
@@ -149,7 +165,7 @@ export function drawParlaySlotShare(ctx: ShareDrawContext, spec: ParlaySlotShare
   })
 
   const footerY = height - footerH + 8
-  drawHotHandMark(ctx, pad, footerY, 32)
+  drawInsignia(ctx, insignia, pad, footerY, 32)
   drawFitted(
     ctx,
     `${HOT_HAND_NAME}  ·  ${HOT_HAND_URL}`,
@@ -167,13 +183,23 @@ export function drawParlaySlotShare(ctx: ShareDrawContext, spec: ParlaySlotShare
   ctx.textAlign = 'left'
 }
 
+function loadInsignia(): Promise<HTMLImageElement | null> {
+  return new Promise(resolve => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => resolve(null)
+    image.src = publicAsset(HOT_HAND_INSIGNIA_PATH)
+  })
+}
+
 export async function downloadParlaySlotShare(spec: ParlaySlotShareSpec, filename: string): Promise<void> {
   const canvas = document.createElement('canvas')
   canvas.width = spec.width
   canvas.height = spec.height
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Could not build the image')
-  drawParlaySlotShare(context, spec)
+  const insignia = await loadInsignia()
+  drawParlaySlotShare(context, spec, insignia)
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('Could not build the image')
   const url = URL.createObjectURL(blob)

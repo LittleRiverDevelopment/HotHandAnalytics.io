@@ -70,6 +70,9 @@ export interface ShareDrawContext {
   restore(): void
   translate(x: number, y: number): void
   rotate(angle: number): void
+  clip?(): void
+  arc?(x: number, y: number, radius: number, startAngle: number, endAngle: number): void
+  drawImage?(image: CanvasImageSource, dx: number, dy: number, dw: number, dh: number): void
 }
 
 const MARKET_LABELS: Record<BoardMarketFilter, string> = {

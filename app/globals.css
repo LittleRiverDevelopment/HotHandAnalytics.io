@@ -260,6 +260,171 @@ input[type="number"] {
   animation: parlay-reel-spin 90ms linear infinite alternate;
 }
 
+.parlay-cabinet {
+  position: relative;
+  margin: 0 auto;
+  max-width: 680px;
+  padding: 0 12px 14px;
+  border-radius: 22px 22px 16px 16px;
+  background:
+    linear-gradient(180deg, #3a2f18 0%, #1a150d 28%, #100d09 100%);
+  border: 4px solid #d4af37;
+  box-shadow:
+    0 0 0 3px #6d5414,
+    0 0 0 6px #2a210f,
+    0 22px 44px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 226, 150, 0.4);
+}
+
+.parlay-cabinet-crown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -12px 12px;
+  padding: 16px 12px 12px;
+  border-radius: 18px 18px 0 0;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(240, 215, 140, 0.18), transparent 58%),
+    linear-gradient(180deg, #2c2414 0%, #16120c 100%);
+  border-bottom: 3px solid #c9a227;
+  box-shadow: inset 0 -8px 16px rgba(0, 0, 0, 0.28);
+}
+
+.parlay-cabinet-title {
+  margin: 0;
+  color: #f0d78c;
+  font-size: clamp(1.15rem, 3.4vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 #6d5414, 0 0 18px rgba(240, 215, 140, 0.25);
+}
+
+.parlay-reel-bank {
+  position: relative;
+  flex: 1;
+  padding: 8px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #0a0907, #16120c);
+  border: 2px solid #8a6a1f;
+  box-shadow: inset 0 0 0 1px #d4af37, inset 0 12px 22px rgba(0, 0, 0, 0.45);
+}
+
+.parlay-reel-window {
+  position: relative;
+  overflow: hidden;
+  min-height: 168px;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 18%),
+    linear-gradient(180deg, #12151c 0%, #07080b 100%);
+  border: 2px solid #d4af37;
+  box-shadow:
+    inset 0 0 0 1px #6d5414,
+    inset 0 14px 20px rgba(0, 0, 0, 0.55),
+    0 0 12px rgba(212, 175, 55, 0.18);
+}
+
+.parlay-reel-window::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 48%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #f6e2a2, #f0d78c, #f6e2a2, transparent);
+  box-shadow: 0 0 8px rgba(240, 215, 140, 0.7);
+  z-index: 12;
+  pointer-events: none;
+}
+
+.parlay-lever {
+  position: relative;
+  width: 36px;
+  height: 168px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.parlay-lever-pivot {
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  width: 18px;
+  height: 18px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #f0d78c, #8a6a1f 70%);
+  box-shadow: 0 0 0 2px #6d5414, 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.parlay-lever-stem {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  bottom: 18px;
+  width: 10px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8a6a1f, #f0d78c 45%, #c9a227 55%, #8a6a1f);
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.35);
+}
+
+.parlay-lever-knob {
+  position: absolute;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #fff1b8, #d4af37 55%, #8a6a1f);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), 0 0 0 2px #6d5414;
+  transition: top 300ms ease-out, transform 300ms ease-out;
+}
+
+.parlay-cabinet-base {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 2px solid #d4af37;
+  background:
+    linear-gradient(180deg, #221c12, #100e0a);
+  box-shadow: inset 0 1px 0 rgba(240, 215, 140, 0.18);
+  text-align: center;
+}
+
+@media (max-width: 420px) {
+  .parlay-cabinet {
+    padding: 0 8px 10px;
+  }
+
+  .parlay-cabinet-crown {
+    margin-left: -8px;
+    margin-right: -8px;
+    padding-top: 12px;
+  }
+
+  .parlay-reel-bank {
+    padding: 6px;
+  }
+
+  .parlay-reel-window,
+  .parlay-lever {
+    min-height: 176px;
+    height: 176px;
+  }
+
+  .parlay-lever {
+    width: 32px;
+  }
+
+  .parlay-lever-knob {
+    width: 28px;
+    height: 28px;
+  }
+}
+
 .mono {
   font-family: 'JetBrains Mono', monospace;
   font-variant-numeric: tabular-nums;
