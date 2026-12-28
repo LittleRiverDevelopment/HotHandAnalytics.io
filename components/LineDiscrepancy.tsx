@@ -21,6 +21,7 @@ import { pickFromLineShop } from '@/lib/pick-inputs'
 import LiveMatchupsToggle, { useShowLiveMatchups } from './LiveMatchupsToggle'
 import { includeMatchup } from '@/lib/show-live-matchups'
 import BoardFiltersMenu, { BOARD_FILTER_CONTROL } from './BoardFiltersMenu'
+import ParlaySlot from './ParlaySlot'
 
 interface Props {
   discrepancies: LineDiscrepancyType[]
@@ -300,6 +301,13 @@ export default function LineDiscrepancyTable({
           setOddsMin(minimum)
           setOddsMax(maximum)
         }}
+      />
+
+      <ParlaySlot
+        sportKey={sportKey}
+        sportTitle={sportTitle}
+        allSports={allSports}
+        pricedAt={pricedAt}
       />
 
       <div className="md:hidden space-y-2">
