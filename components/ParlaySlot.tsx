@@ -55,17 +55,20 @@ function ReelFace({ leg, spinning }: { leg: ParlayLeg | null; spinning: boolean 
   }
 
   return (
-    <div className={`h-full flex flex-col justify-center px-1 sm:px-3 py-2 ${spinning ? 'opacity-80' : ''}`}>
-      <p className="text-[11px] sm:text-sm font-bold text-amber-50 leading-tight break-words [overflow-wrap:anywhere]">{leg.selection}</p>
-      <p className="mt-1 text-[10px] sm:text-xs text-amber-100/80 leading-snug break-words" data-testid="parlay-slot-matchup">
+    <div className={`parlay-reel-face h-full flex flex-col justify-center px-1 sm:px-3 py-2 ${spinning ? 'opacity-80' : ''}`}>
+      <p className="parlay-reel-selection text-[11px] sm:text-sm font-bold text-amber-50 leading-snug break-words">{leg.selection}</p>
+      <p className="parlay-reel-matchup mt-1.5 text-[10px] sm:text-xs text-amber-100/80 leading-snug break-words" data-testid="parlay-slot-matchup">
         <span className="block">{leg.awayTeam}</span>
         <span className="block">@ {leg.homeTeam}</span>
       </p>
-      <p className="hidden sm:block text-[11px] text-amber-100/55 break-words">
-        {leg.market} · {format(new Date(leg.commenceTime), 'MMM d, h:mm a')}
+      <p className="parlay-reel-market hidden sm:block mt-1.5 text-[11px] text-amber-100/55 leading-snug break-words">
+        {leg.market}
+      </p>
+      <p className="parlay-reel-time hidden sm:block text-[11px] text-amber-100/55 leading-snug">
+        {format(new Date(leg.commenceTime), 'MMM d, h:mm a')}
       </p>
       <p className="sm:hidden text-[10px] text-amber-100/55">{leg.market}</p>
-      <div className="mt-1.5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-0.5">
+      <div className="parlay-reel-price mt-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
         <span className="text-[10px] sm:text-xs text-amber-100/85 leading-tight">{leg.book}</span>
         <span className="mono text-sm sm:text-lg font-semibold text-amber-300">{formatOdds(leg.odds)}</span>
       </div>
