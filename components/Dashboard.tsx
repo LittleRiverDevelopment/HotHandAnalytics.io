@@ -27,6 +27,7 @@ import {
   Bookmark,
   Table2,
   Percent,
+  Dices,
 } from 'lucide-react'
 import LineDiscrepancyTable from './LineDiscrepancy'
 import EVCalculator from './EVCalculator'
@@ -41,6 +42,7 @@ import ShapeModel from './ShapeModel'
 import Watchlist from './Watchlist'
 import FullOdds from './FullOdds'
 import LowHold from './LowHold'
+import ParlayBuilder from './ParlayBuilder'
 import { syncWatchlist } from '@/lib/use-watchlist'
 import ExchangeDeltaBoard from './ExchangeDelta'
 import MobileBottomNav from './MobileBottomNav'
@@ -71,10 +73,10 @@ import Settings from './Settings'
 import AccountAuth from './AccountAuth'
 import { useAuthSession } from './AuthSession'
 
-type Tab = 'ev' | 'discrepancies' | 'arbitrage' | 'overview' | 'bonus' | 'analytics' | 'props' | 'tracker' | 'simulator' | 'exchanges' | 'model' | 'watchlist' | 'odds' | 'hold'
+type Tab = 'ev' | 'discrepancies' | 'arbitrage' | 'overview' | 'bonus' | 'analytics' | 'props' | 'tracker' | 'simulator' | 'exchanges' | 'model' | 'watchlist' | 'odds' | 'hold' | 'parlay'
 
 /** Opening these tabs only reads odds already stored in the browser. */
-const CACHE_ONLY_TABS: readonly Tab[] = ['odds', 'hold']
+const CACHE_ONLY_TABS: readonly Tab[] = ['odds', 'hold', 'parlay']
 
 /** Tabs that paint the pulled board. Odds reads the browser cache on its own. */
 const BOARD_PULL_TABS: readonly Tab[] = ['ev', 'discrepancies', 'arbitrage', 'overview', 'bonus', 'analytics', 'exchanges']
@@ -586,6 +588,7 @@ export default function Dashboard() {
 
   const tabs = [
     { id: 'discrepancies', label: 'Line Shop', icon: TrendingUp },
+    { id: 'parlay', label: 'Parlay Builder', icon: Dices },
     { id: 'ev', label: 'Positive EV', icon: Calculator },
     { id: 'arbitrage', label: 'Arbitrage', icon: Scale },
     { id: 'model', label: 'Model', icon: Target },
@@ -601,7 +604,7 @@ export default function Dashboard() {
     { id: 'simulator', label: 'Bankroll', icon: Dice5 },
   ] as const
   const primaryTabs = tabs.filter(tab => (
-    tab.id === 'discrepancies' || tab.id === 'ev' || tab.id === 'arbitrage' || tab.id === 'model' || tab.id === 'watchlist' || tab.id === 'odds' || tab.id === 'hold' || tab.id === 'tracker'
+    tab.id === 'discrepancies' || tab.id === 'parlay' || tab.id === 'ev' || tab.id === 'arbitrage' || tab.id === 'model' || tab.id === 'watchlist' || tab.id === 'odds' || tab.id === 'hold' || tab.id === 'tracker'
   ))
   const labTabs = tabs.filter(tab => (
     tab.id === 'overview' || tab.id === 'bonus' || tab.id === 'analytics' || tab.id === 'exchanges' || tab.id === 'props' || tab.id === 'simulator'
@@ -856,6 +859,18 @@ export default function Dashboard() {
               exit={{ opacity: 0, y: -20 }}
             >
               <LowHold sportKey={selectedSport} sportTitle={sportTitle} />
+            </motion.div>
+          )}
+
+          {activeTab === 'parlay' && (
+            <motion.div
+              key="parlay"
+              role="tabpanel"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+            >
+              <ParlayBuilder sportKey={selectedSport} sportTitle={sportTitle} />
             </motion.div>
           )}
 

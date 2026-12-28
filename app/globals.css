@@ -252,19 +252,36 @@ input[type="number"] {
 }
 
 @keyframes parlay-reel-spin {
-  0% { transform: translateY(-18%); }
-  100% { transform: translateY(18%); }
+  from { transform: translate3d(0, -50%, 0); }
+  to { transform: translate3d(0, 0, 0); }
 }
 
-.parlay-reel-spin {
-  animation: parlay-reel-spin 90ms linear infinite alternate;
+.parlay-reel-strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform, filter;
+  filter: url(#parlay-reel-vblur);
+  animation: parlay-reel-spin 480ms linear infinite;
+}
+
+.parlay-reel-cell {
+  flex: 0 0 auto;
+  height: 268px;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parlay-reel-strip {
+    animation: none;
+    filter: none;
+  }
 }
 
 .parlay-machine {
   position: relative;
   margin: 12px auto 0;
   max-width: 740px;
-  padding: 0 88px 22px 8px;
+  padding: 0 72px 22px 8px;
 }
 
 .parlay-cabinet {
@@ -342,6 +359,7 @@ input[type="number"] {
   position: relative;
   overflow: hidden;
   min-height: 268px;
+  height: 268px;
   border-radius: 2px;
   background: linear-gradient(180deg, #16181d 0%, #030406 100%);
   border: 3px solid #d4af37;
@@ -384,32 +402,32 @@ input[type="number"] {
 
 .parlay-lever-mount {
   position: absolute;
-  right: -10px;
-  top: 48%;
-  width: 32px;
-  height: 58px;
-  border-radius: 4px;
+  right: -14px;
+  top: 341px;
+  width: 28px;
+  height: 54px;
+  border-radius: 3px;
   background: linear-gradient(90deg, #6d5414, #f0d78c 42%, #8a6a1f);
-  box-shadow: 0 0 0 2px #3d2e0c, 5px 5px 12px rgba(0, 0, 0, 0.5);
-  z-index: 2;
+  box-shadow: 0 0 0 2px #3d2e0c, 4px 4px 10px rgba(0, 0, 0, 0.5);
+  z-index: 4;
 }
 
 .parlay-lever {
   position: absolute;
-  right: 0;
-  top: 210px;
-  width: 86px;
+  right: -58px;
+  top: 198px;
+  width: 72px;
   height: 200px;
   border: 0;
   background: transparent;
   padding: 0;
-  z-index: 3;
+  z-index: 5;
 }
 
 .parlay-lever-pivot {
   position: absolute;
-  left: 12px;
-  bottom: 24px;
+  left: 0;
+  bottom: 28px;
   width: 28px;
   height: 28px;
   border-radius: 999px;
@@ -419,8 +437,8 @@ input[type="number"] {
 
 .parlay-lever-arm {
   position: absolute;
-  left: 16px;
-  bottom: 38px;
+  left: 5px;
+  bottom: 42px;
   width: 18px;
   height: 142px;
   transform-origin: 50% 100%;
@@ -435,25 +453,46 @@ input[type="number"] {
 .parlay-lever-stem {
   position: absolute;
   left: 50%;
-  top: 22px;
-  bottom: 0;
+  top: 30px;
+  bottom: -10px;
   width: 14px;
   transform: translateX(-50%);
   border-radius: 999px;
   background: linear-gradient(90deg, #5a4510, #f6e2a2 40%, #d4af37 60%, #5a4510);
   box-shadow: 0 0 12px rgba(212, 175, 55, 0.45);
+  z-index: 1;
 }
 
 .parlay-lever-knob {
   position: absolute;
   left: 50%;
-  top: 0;
+  top: -6px;
   width: 44px;
   height: 44px;
   transform: translateX(-50%);
   border-radius: 999px;
-  background: radial-gradient(circle at 32% 28%, #fff8d6, #d4af37 50%, #7a5c16);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), 0 0 0 3px #5a4510;
+  background: radial-gradient(circle at 32% 28%, #ffb3b3, #e11d2e 46%, #8b1020);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), 0 0 0 3px #5a1018;
+  z-index: 2;
+}
+
+.parlay-lever-hint {
+  position: absolute;
+  right: -28px;
+  top: 418px;
+  z-index: 6;
+  margin: 0;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  color: #f6e2a2;
+  opacity: 0.82;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  line-height: 1;
+  text-transform: lowercase;
+  pointer-events: none;
+  text-shadow: 0 1px 0 #5a4510, 0 0 10px rgba(240, 215, 140, 0.35);
 }
 
 .parlay-cabinet-base {
@@ -493,7 +532,7 @@ input[type="number"] {
 @media (max-width: 420px) {
   .parlay-machine {
     max-width: none;
-    padding-right: 58px;
+    padding-right: 52px;
     padding-left: 0;
   }
 
@@ -522,6 +561,11 @@ input[type="number"] {
 
   .parlay-reel-window {
     min-height: 248px;
+    height: 248px;
+  }
+
+  .parlay-reel-cell {
+    height: 248px;
   }
 
   .parlay-reel-face {
@@ -529,25 +573,50 @@ input[type="number"] {
   }
 
   .parlay-lever-mount {
-    display: none;
+    right: -10px;
+    top: 276px;
+    width: 20px;
+    height: 40px;
   }
 
   .parlay-lever {
-    top: 236px;
-    right: 0;
-    width: 56px;
+    top: 161px;
+    right: -42px;
+    width: 52px;
     height: 168px;
   }
 
+  .parlay-lever-pivot {
+    left: 0;
+    bottom: 22px;
+    width: 22px;
+    height: 22px;
+  }
+
   .parlay-lever-arm {
-    left: 10px;
+    left: 2px;
+    bottom: 33px;
     height: 118px;
     transform: rotate(14deg);
   }
 
   .parlay-lever-knob {
+    top: -4px;
     width: 30px;
     height: 30px;
+  }
+
+  .parlay-lever-stem {
+    top: 20px;
+    bottom: -8px;
+    width: 10px;
+  }
+
+  .parlay-lever-hint {
+    right: -22px;
+    top: 348px;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
   }
 
   .parlay-plinth {

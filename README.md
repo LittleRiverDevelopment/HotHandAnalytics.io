@@ -3,7 +3,8 @@
 A sports-betting board for finding a better price. One page:
 
 - **Positive EV Finder** — bets priced better than Pinnacle no-vig fair odds, including alternate spreads and totals when Alt lines is on
-- **Line Shop** — best vs worst price on the same number across the books, plus a parlay slot that reads the cache already in this browser
+- **Line Shop** — best vs worst price on the same number across the books
+- **Parlay Builder** — a parlay slot that reads the Line Shop cache already in this browser
 - **Arbitrage** — two-way books whose combined implied probability is under 100%
 - **Overview** — counts and the top prices from the same odds already loaded
 - **Bonus** — same-game parlays built from those prices

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { MOCK_EVENTS } from './mock-data'
 import { ODDS_API_BOOKMAKERS, type OddsEvent } from './types'
 import { peekCachedOdds } from './odds-api'
+import { readBoardLink } from './board-link'
 import {
   pullParlaySlot,
   readParlaySlotBoard,
@@ -146,6 +147,10 @@ test('two cached games drop the machine to two reels', () => {
   const ticket = pullParlaySlot(board, () => 0.7)
   assert.equal(ticket.legs.length, 2)
   assert.equal(new Set(ticket.legs.map(leg => leg.eventId)).size, 2)
+})
+
+test('Parlay Builder opens from its own tab link', () => {
+  assert.equal(readBoardLink('?tab=parlay&sport=basketball_nba').tab, 'parlay')
 })
 
 test('upcomingSlotEvents drops games whose commence time has passed', () => {
