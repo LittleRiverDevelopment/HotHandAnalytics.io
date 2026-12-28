@@ -251,6 +251,15 @@ input[type="number"] {
   animation: slide-up 0.3s ease-out;
 }
 
+@keyframes parlay-reel-spin {
+  0% { transform: translateY(-18%); }
+  100% { transform: translateY(18%); }
+}
+
+.parlay-reel-spin {
+  animation: parlay-reel-spin 90ms linear infinite alternate;
+}
+
 .mono {
   font-family: 'JetBrains Mono', monospace;
   font-variant-numeric: tabular-nums;
