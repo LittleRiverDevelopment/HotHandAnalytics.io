@@ -20,7 +20,8 @@ export default function ParlayBuilder({ sportKey, sportTitle }: Props) {
         </div>
         <p className="mt-1 text-xs text-slate-400">
           Same-book parlays from odds already saved for {sportTitle}.
-          Refresh on Line Shop to update them. This screen does not call The Odds API, Aces, or scores.
+          Refresh on Line Shop to update them. After a ticket lands, Fill on the book opens that sportsbook and walks each leg.
+          This screen does not call The Odds API, Aces, or scores.
         </p>
       </div>
       <ParlaySlot sportKey={sportKey} sportTitle={sportTitle} allSports={false} />
