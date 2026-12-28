@@ -55,18 +55,19 @@ function ReelFace({ leg, spinning }: { leg: ParlayLeg | null; spinning: boolean 
   }
 
   return (
-    <div className={`h-full flex flex-col justify-center px-2 sm:px-3 py-2 ${spinning ? 'opacity-80' : ''}`}>
-      <p className="text-[12px] sm:text-sm font-bold text-amber-50 leading-tight line-clamp-2">{leg.selection}</p>
-      <p className="mt-1 text-[10px] sm:text-xs text-amber-100/80 leading-snug line-clamp-3">
-        {leg.awayTeam} @ {leg.homeTeam}
+    <div className={`h-full flex flex-col justify-center px-1 sm:px-3 py-2 ${spinning ? 'opacity-80' : ''}`}>
+      <p className="text-[11px] sm:text-sm font-bold text-amber-50 leading-tight break-words">{leg.selection}</p>
+      <p className="mt-1 text-[10px] sm:text-xs text-amber-100/80 leading-snug break-words" data-testid="parlay-slot-matchup">
+        <span className="block">{leg.awayTeam}</span>
+        <span className="block">@ {leg.homeTeam}</span>
       </p>
-      <p className="hidden sm:block text-[11px] text-amber-100/55 truncate">
+      <p className="hidden sm:block text-[11px] text-amber-100/55 break-words">
         {leg.market} · {format(new Date(leg.commenceTime), 'MMM d, h:mm a')}
       </p>
-      <p className="sm:hidden text-[10px] text-amber-100/55 truncate">{leg.market}</p>
+      <p className="sm:hidden text-[10px] text-amber-100/55">{leg.market}</p>
       <div className="mt-1.5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-0.5">
-        <span className="text-[11px] sm:text-xs text-amber-100/85 leading-tight truncate">{leg.book}</span>
-        <span className="mono text-base sm:text-lg font-semibold text-amber-300">{formatOdds(leg.odds)}</span>
+        <span className="text-[10px] sm:text-xs text-amber-100/85 leading-tight">{leg.book}</span>
+        <span className="mono text-sm sm:text-lg font-semibold text-amber-300">{formatOdds(leg.odds)}</span>
       </div>
     </div>
   )
