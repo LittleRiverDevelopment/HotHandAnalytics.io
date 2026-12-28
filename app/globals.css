@@ -252,12 +252,28 @@ input[type="number"] {
 }
 
 @keyframes parlay-reel-spin {
-  0% { transform: translateY(-18%); }
-  100% { transform: translateY(18%); }
+  from { transform: translate3d(0, -50%, 0); }
+  to { transform: translate3d(0, 0, 0); }
 }
 
-.parlay-reel-spin {
-  animation: parlay-reel-spin 90ms linear infinite alternate;
+.parlay-reel-strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform, filter;
+  filter: url(#parlay-reel-vblur);
+  animation: parlay-reel-spin 480ms linear infinite;
+}
+
+.parlay-reel-cell {
+  flex: 0 0 auto;
+  height: 268px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parlay-reel-strip {
+    animation: none;
+    filter: none;
+  }
 }
 
 .parlay-machine {
@@ -342,6 +358,7 @@ input[type="number"] {
   position: relative;
   overflow: hidden;
   min-height: 268px;
+  height: 268px;
   border-radius: 2px;
   background: linear-gradient(180deg, #16181d 0%, #030406 100%);
   border: 3px solid #d4af37;
@@ -522,6 +539,11 @@ input[type="number"] {
 
   .parlay-reel-window {
     min-height: 248px;
+    height: 248px;
+  }
+
+  .parlay-reel-cell {
+    height: 248px;
   }
 
   .parlay-reel-face {

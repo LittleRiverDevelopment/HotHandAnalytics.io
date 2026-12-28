@@ -27,7 +27,6 @@ interface Props {
   pricedAt?: Date
 }
 
-const SPIN_MS = 80
 const STOP_AT_MS = [1100, 1650, 2200]
 const LEVER_MS = 420
 
@@ -86,18 +85,14 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
   const [leverDown, setLeverDown] = useState(false)
   const [busy, setBusy] = useState(false)
   const [shareStatus, setShareStatus] = useState<string | null>(null)
+  const [spinPool, setSpinPool] = useState<ParlayLeg[]>([])
   const timers = useRef<number[]>([])
-  const spinTimer = useRef<number | null>(null)
   const spinningMask = useRef<boolean[]>([false, false, false])
   const insigniaSrc = publicAsset(HOT_HAND_INSIGNIA_PATH)
 
   const clearTimers = useCallback(() => {
     for (const id of timers.current) window.clearTimeout(id)
     timers.current = []
-    if (spinTimer.current !== null) {
-      window.clearInterval(spinTimer.current)
-      spinTimer.current = null
-    }
   }, [])
 
   useEffect(() => {
@@ -110,6 +105,7 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
     spinningMask.current = Array.from({ length: count }, () => false)
     setBusy(false)
     setShareStatus(null)
+    setSpinPool([])
     clearTimers()
   }, [sportKey, sportTitle, allSports, pricedAt, clearTimers])
 
@@ -150,21 +146,11 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
       return
     }
 
+    const strip = pool.length > 0 ? pool : next.legs
     spinningMask.current = Array.from({ length: next.legs.length }, () => true)
+    setSpinPool(strip)
     setSpinning(Array.from({ length: next.legs.length }, () => true))
-    setFaces(next.legs.map((_, index) => pool[index % Math.max(pool.length, 1)] ?? next.legs[index]))
-
-    let tick = 0
-    spinTimer.current = window.setInterval(() => {
-      tick += 1
-      setFaces(current =>
-        current.map((face, index) => {
-          if (!spinningMask.current[index]) return face
-          if (pool.length === 0) return next.legs[index]
-          return pool[(tick + index * 2) % pool.length]
-        })
-      )
-    }, SPIN_MS)
+    setFaces(next.legs.map((_, index) => strip[index % strip.length] ?? next.legs[index]))
 
     next.legs.forEach((leg, index) => {
       const stopAt = STOP_AT_MS[index] ?? STOP_AT_MS[STOP_AT_MS.length - 1] + index * 400
@@ -173,10 +159,6 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
         setSpinning(current => current.map((value, reel) => (reel === index ? false : value)))
         setFaces(current => current.map((face, reel) => (reel === index ? leg : face)))
         if (index === next.legs.length - 1) {
-          if (spinTimer.current !== null) {
-            window.clearInterval(spinTimer.current)
-            spinTimer.current = null
-          }
           landTicket(next)
         }
       }, stopAt)
@@ -203,12 +185,17 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
 
   return (
     <section
-      className="space-y-3"
+      className="relative space-y-3"
       data-testid="parlay-slot"
       data-locked={locked ? 'true' : 'false'}
       data-busy={busy ? 'true' : 'false'}
       aria-label="Parlay slot"
     >
+      <svg className="pointer-events-none absolute h-0 w-0" aria-hidden="true" focusable="false">
+        <filter id="parlay-reel-vblur" x="-10%" y="-40%" width="120%" height="180%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="0 5" />
+        </filter>
+      </svg>
       <p className="text-xs text-slate-400">
         Pull the lever for a same-book parlay from prices already saved for Line Shop.
         This machine does not call The Odds API or Aces.
@@ -255,9 +242,19 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
                 >
                   <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-black/75 to-transparent z-10" />
                   <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/75 to-transparent z-10" />
-                  <div className={spinning[index] ? 'h-full parlay-reel-spin' : 'h-full'}>
-                    <ReelFace leg={locked ? null : leg} spinning={!!spinning[index]} />
-                  </div>
+                  {spinning[index] && spinPool.length > 0 ? (
+                    <div className="parlay-reel-strip">
+                      {[...spinPool, ...spinPool].map((spinLeg, stripIndex) => (
+                        <div key={`${index}-${stripIndex}`} className="parlay-reel-cell">
+                          <ReelFace leg={spinLeg} spinning />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="h-full">
+                      <ReelFace leg={locked ? null : leg} spinning={false} />
+                    </div>
+                  )}
                   <div className="parlay-reel-glass" />
                 </div>
               ))}

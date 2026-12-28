@@ -18,6 +18,7 @@ export type AppTab =
   | 'watchlist'
   | 'odds'
   | 'hold'
+  | 'parlay'
 
 type TabDef = {
   id: AppTab
@@ -33,7 +34,7 @@ const PRIMARY: { id: AppTab | 'more'; label: string; icon: ComponentType<{ class
   { id: 'more', label: 'More', icon: Menu },
 ]
 
-export const MORE_TABS: AppTab[] = ['model', 'watchlist', 'odds', 'hold', 'bonus', 'arbitrage', 'analytics', 'props', 'exchanges', 'simulator']
+export const MORE_TABS: AppTab[] = ['parlay', 'model', 'watchlist', 'odds', 'hold', 'bonus', 'arbitrage', 'analytics', 'props', 'exchanges', 'simulator']
 
 interface Props {
   tabs: readonly TabDef[]
