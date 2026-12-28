@@ -280,7 +280,7 @@ input[type="number"] {
   position: relative;
   margin: 12px auto 0;
   max-width: 740px;
-  padding: 0 88px 22px 8px;
+  padding: 0 72px 22px 8px;
 }
 
 .parlay-cabinet {
@@ -401,32 +401,32 @@ input[type="number"] {
 
 .parlay-lever-mount {
   position: absolute;
-  right: -10px;
-  top: 48%;
-  width: 32px;
-  height: 58px;
-  border-radius: 4px;
+  right: -14px;
+  top: 46%;
+  width: 28px;
+  height: 54px;
+  border-radius: 3px;
   background: linear-gradient(90deg, #6d5414, #f0d78c 42%, #8a6a1f);
-  box-shadow: 0 0 0 2px #3d2e0c, 5px 5px 12px rgba(0, 0, 0, 0.5);
-  z-index: 2;
+  box-shadow: 0 0 0 2px #3d2e0c, 4px 4px 10px rgba(0, 0, 0, 0.5);
+  z-index: 4;
 }
 
 .parlay-lever {
   position: absolute;
-  right: 0;
-  top: 210px;
-  width: 86px;
+  right: -58px;
+  top: 198px;
+  width: 72px;
   height: 200px;
   border: 0;
   background: transparent;
   padding: 0;
-  z-index: 3;
+  z-index: 5;
 }
 
 .parlay-lever-pivot {
   position: absolute;
-  left: 12px;
-  bottom: 24px;
+  left: 0;
+  bottom: 28px;
   width: 28px;
   height: 28px;
   border-radius: 999px;
@@ -436,8 +436,8 @@ input[type="number"] {
 
 .parlay-lever-arm {
   position: absolute;
-  left: 16px;
-  bottom: 38px;
+  left: 5px;
+  bottom: 42px;
   width: 18px;
   height: 142px;
   transform-origin: 50% 100%;
@@ -452,8 +452,8 @@ input[type="number"] {
 .parlay-lever-stem {
   position: absolute;
   left: 50%;
-  top: 22px;
-  bottom: 0;
+  top: 20px;
+  bottom: -10px;
   width: 14px;
   transform: translateX(-50%);
   border-radius: 999px;
@@ -469,8 +469,8 @@ input[type="number"] {
   height: 44px;
   transform: translateX(-50%);
   border-radius: 999px;
-  background: radial-gradient(circle at 32% 28%, #fff8d6, #d4af37 50%, #7a5c16);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), 0 0 0 3px #5a4510;
+  background: radial-gradient(circle at 32% 28%, #ffb3b3, #e11d2e 46%, #8b1020);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), 0 0 0 3px #5a1018;
 }
 
 .parlay-cabinet-base {
@@ -510,7 +510,7 @@ input[type="number"] {
 @media (max-width: 420px) {
   .parlay-machine {
     max-width: none;
-    padding-right: 58px;
+    padding-right: 52px;
     padding-left: 0;
   }
 
@@ -551,18 +551,29 @@ input[type="number"] {
   }
 
   .parlay-lever-mount {
-    display: none;
+    right: -10px;
+    top: 44%;
+    width: 20px;
+    height: 40px;
   }
 
   .parlay-lever {
-    top: 236px;
-    right: 0;
-    width: 56px;
+    top: 161px;
+    right: -42px;
+    width: 52px;
     height: 168px;
   }
 
+  .parlay-lever-pivot {
+    left: 0;
+    bottom: 22px;
+    width: 22px;
+    height: 22px;
+  }
+
   .parlay-lever-arm {
-    left: 10px;
+    left: 2px;
+    bottom: 33px;
     height: 118px;
     transform: rotate(14deg);
   }
@@ -570,6 +581,12 @@ input[type="number"] {
   .parlay-lever-knob {
     width: 30px;
     height: 30px;
+  }
+
+  .parlay-lever-stem {
+    top: 14px;
+    bottom: -8px;
+    width: 10px;
   }
 
   .parlay-plinth {

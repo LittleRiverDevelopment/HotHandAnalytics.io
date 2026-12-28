@@ -294,25 +294,24 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
           </div>
           <div className="parlay-plinth" aria-hidden="true" />
           <div className="parlay-lever-mount" aria-hidden="true" />
+          <button
+            type="button"
+            data-testid="parlay-slot-lever"
+            aria-label="Pull the parlay lever"
+            disabled={locked || busy}
+            onClick={onPull}
+            className={`parlay-lever disabled:opacity-40 ${leverDown ? 'is-down' : ''}`}
+          >
+            <span className={`parlay-lever-arm ${leverDown ? 'is-down' : ''}`}>
+              <span
+                data-testid="parlay-slot-lever-knob"
+                className="parlay-lever-knob"
+              />
+              <span className="parlay-lever-stem" />
+            </span>
+            <span className="parlay-lever-pivot" />
+          </button>
         </div>
-
-        <button
-          type="button"
-          data-testid="parlay-slot-lever"
-          aria-label="Pull the parlay lever"
-          disabled={locked || busy}
-          onClick={onPull}
-          className={`parlay-lever disabled:opacity-40 ${leverDown ? 'is-down' : ''}`}
-        >
-          <span className={`parlay-lever-arm ${leverDown ? 'is-down' : ''}`}>
-            <span
-              data-testid="parlay-slot-lever-knob"
-              className="parlay-lever-knob"
-            />
-            <span className="parlay-lever-stem" />
-          </span>
-          <span className="parlay-lever-pivot" />
-        </button>
       </div>
     </section>
   )
