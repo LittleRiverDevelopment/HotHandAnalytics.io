@@ -265,45 +265,9 @@ input[type="number"] {
 }
 
 .parlay-reel-cell {
-  position: relative;
   flex: 0 0 auto;
   height: 268px;
   overflow: hidden;
-}
-
-.parlay-reel-spin-lettering {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.parlay-reel-spin-lettering .parlay-reel-face {
-  flex: 0 0 auto;
-  width: 240px;
-  height: 156px;
-  max-height: none;
-  padding: 8px 10px;
-  justify-content: center;
-  transform: rotate(-90deg);
-  transform-origin: center center;
-}
-
-.parlay-reel-spin-lettering .parlay-reel-selection {
-  font-size: 1.2rem;
-  line-height: 1.15;
-  text-align: center;
-}
-
-.parlay-reel-spin-lettering .parlay-reel-matchup,
-.parlay-reel-spin-lettering .parlay-reel-market,
-.parlay-reel-spin-lettering .parlay-reel-time {
-  text-align: center;
-}
-
-.parlay-reel-spin-lettering .parlay-reel-price {
-  align-items: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -439,7 +403,7 @@ input[type="number"] {
 .parlay-lever-mount {
   position: absolute;
   right: -14px;
-  top: 46%;
+  top: 341px;
   width: 28px;
   height: 54px;
   border-radius: 3px;
@@ -510,6 +474,25 @@ input[type="number"] {
   background: radial-gradient(circle at 32% 28%, #ffb3b3, #e11d2e 46%, #8b1020);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), 0 0 0 3px #5a1018;
   z-index: 2;
+}
+
+.parlay-lever-hint {
+  position: absolute;
+  right: -28px;
+  top: 418px;
+  z-index: 6;
+  margin: 0;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  color: #f6e2a2;
+  opacity: 0.82;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  line-height: 1;
+  text-transform: lowercase;
+  pointer-events: none;
+  text-shadow: 0 1px 0 #5a4510, 0 0 10px rgba(240, 215, 140, 0.35);
 }
 
 .parlay-cabinet-base {
@@ -585,30 +568,13 @@ input[type="number"] {
     height: 248px;
   }
 
-  .parlay-reel-spin-lettering .parlay-reel-face {
-    width: 220px;
-    height: 76px;
-    padding: 4px 6px;
-  }
-
-  .parlay-reel-spin-lettering .parlay-reel-selection {
-    font-size: 0.78rem;
-  }
-
-  .parlay-reel-spin-lettering .parlay-reel-matchup,
-  .parlay-reel-spin-lettering .parlay-reel-market,
-  .parlay-reel-spin-lettering .parlay-reel-time,
-  .parlay-reel-spin-lettering .parlay-reel-face > p.sm\:hidden {
-    display: none;
-  }
-
   .parlay-reel-face {
     padding-bottom: 8px;
   }
 
   .parlay-lever-mount {
     right: -10px;
-    top: 44%;
+    top: 276px;
     width: 20px;
     height: 40px;
   }
@@ -644,6 +610,13 @@ input[type="number"] {
     top: 20px;
     bottom: -8px;
     width: 10px;
+  }
+
+  .parlay-lever-hint {
+    right: -22px;
+    top: 348px;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
   }
 
   .parlay-plinth {

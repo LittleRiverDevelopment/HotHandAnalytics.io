@@ -246,9 +246,7 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
                     <div className="parlay-reel-strip">
                       {[...spinPool, ...spinPool].map((spinLeg, stripIndex) => (
                         <div key={`${index}-${stripIndex}`} className="parlay-reel-cell">
-                          <div className="parlay-reel-spin-lettering">
-                            <ReelFace leg={spinLeg} spinning />
-                          </div>
+                          <ReelFace leg={spinLeg} spinning />
                         </div>
                       ))}
                     </div>
@@ -296,6 +294,7 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
           </div>
           <div className="parlay-plinth" aria-hidden="true" />
           <div className="parlay-lever-mount" aria-hidden="true" />
+          <span className="parlay-lever-hint" aria-hidden="true">spin me</span>
           <button
             type="button"
             data-testid="parlay-slot-lever"
