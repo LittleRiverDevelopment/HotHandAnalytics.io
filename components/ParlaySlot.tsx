@@ -19,7 +19,10 @@ import {
 } from '@/lib/parlay-slot-share'
 import { HOT_HAND_INSIGNIA_PATH, publicAsset } from '@/lib/public-asset'
 import type { BoardSportKey } from '@/lib/types'
-import ParlayFillWalkthrough, { ParlayFillStartButton } from './ParlayFillWalkthrough'
+import ParlayFillWalkthrough, {
+  ParlayFillStartButton,
+  scrollParlayFillChecklistIntoView,
+} from './ParlayFillWalkthrough'
 
 interface Props {
   sportKey: BoardSportKey
@@ -123,6 +126,21 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
       behavior: 'smooth',
     })
   }, [ticket, busy])
+
+  useEffect(() => {
+    if (!fillStarted) return
+    scrollParlayFillChecklistIntoView()
+    const onReturn = () => {
+      if (document.visibilityState === 'hidden') return
+      scrollParlayFillChecklistIntoView()
+    }
+    window.addEventListener('focus', onReturn)
+    document.addEventListener('visibilitychange', onReturn)
+    return () => {
+      window.removeEventListener('focus', onReturn)
+      document.removeEventListener('visibilitychange', onReturn)
+    }
+  }, [fillStarted])
 
   const locked = board.kind === 'locked'
   const reelCount = board.kind === 'ready' ? board.reelCount : 3
@@ -298,7 +316,7 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
                     <ParlayFillStartButton
                       ticket={ticket}
                       onStarted={blocked => {
-                        setFillBlocked(blocked)
+                        if (blocked) setFillBlocked(true)
                         setFillStarted(true)
                       }}
                     />
@@ -318,7 +336,7 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
           </div>
           <div className="parlay-plinth" aria-hidden="true" />
           <div className="parlay-lever-mount" aria-hidden="true" />
-          <span className="parlay-lever-hint" aria-hidden="true">spin me</span>
+          <span className="parlay-lever-hint" aria-hidden="true">SPIN ME</span>
           <button
             type="button"
             data-testid="parlay-slot-lever"

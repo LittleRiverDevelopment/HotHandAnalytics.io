@@ -1,10 +1,25 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 import { ExternalLink } from 'lucide-react'
 import { formatOdds } from '@/lib/odds-utils'
 import { planParlayFill, type ParlayFillStep } from '@/lib/parlay-fill'
 import type { BuiltParlay } from '@/lib/parlay'
+
+export function scrollParlayFillChecklistIntoView() {
+  const panel = document.querySelector('[data-testid="parlay-fill-walkthrough"]')
+  if (!(panel instanceof HTMLElement)) return
+  const header = document.querySelector('.sticky.top-0')
+  const headerHeight = header instanceof HTMLElement ? header.getBoundingClientRect().height : 0
+  const top = Math.max(0, panel.getBoundingClientRect().top + window.scrollY - headerHeight - 12)
+  const html = document.documentElement
+  const previous = html.style.scrollBehavior
+  html.style.scrollBehavior = 'auto'
+  html.scrollTop = top
+  document.body.scrollTop = top
+  html.style.scrollBehavior = previous
+}
 
 function subscribeMobileLayout(cb: () => void) {
   const mq = window.matchMedia('(max-width: 640px), (pointer: coarse)')
@@ -64,8 +79,12 @@ export function ParlayFillStartButton({
       type="button"
       data-testid="parlay-fill-start"
       onClick={() => {
+        flushSync(() => {
+          onStarted(false)
+        })
+        scrollParlayFillChecklistIntoView()
         const opened = plan.openUrl ? openBookWindow(plan.openUrl) : false
-        onStarted(!opened)
+        if (!opened) onStarted(true)
       }}
       className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 text-sm rounded-lg border border-green-500/50 bg-green-500/15 text-green-200 hover:border-green-300 scroll-mb-24"
     >
@@ -85,10 +104,16 @@ export default function ParlayFillWalkthrough({
   const plan = useFillPlan(ticket)
   const [stepIndex, setStepIndex] = useState(0)
   const [blocked, setBlocked] = useState(blockedOnStart)
-  const panel = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    panel.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    scrollParlayFillChecklistIntoView()
+    const onReturn = () => scrollParlayFillChecklistIntoView()
+    window.addEventListener('focus', onReturn)
+    document.addEventListener('visibilitychange', onReturn)
+    return () => {
+      window.removeEventListener('focus', onReturn)
+      document.removeEventListener('visibilitychange', onReturn)
+    }
   }, [])
 
   if (!plan.ready) return null
@@ -106,8 +131,7 @@ export default function ParlayFillWalkthrough({
 
   return (
     <div
-      ref={panel}
-      className="w-full max-w-xl mx-auto rounded-lg border border-amber-500/40 bg-slate-950/80 px-3 py-3 text-left scroll-mb-24"
+      className="w-full max-w-xl mx-auto rounded-lg border border-amber-500/40 bg-slate-950/80 px-3 py-3 text-left scroll-mt-28 scroll-mb-24"
       data-testid="parlay-fill-walkthrough"
     >
       <p className="text-sm font-semibold text-amber-100">
