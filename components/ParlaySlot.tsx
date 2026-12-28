@@ -193,7 +193,7 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
     >
       <svg className="pointer-events-none absolute h-0 w-0" aria-hidden="true" focusable="false">
         <filter id="parlay-reel-vblur" x="-10%" y="-40%" width="120%" height="180%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="0 5" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation="0 2.4" />
         </filter>
       </svg>
       <p className="text-xs text-slate-400">
@@ -246,7 +246,9 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
                     <div className="parlay-reel-strip">
                       {[...spinPool, ...spinPool].map((spinLeg, stripIndex) => (
                         <div key={`${index}-${stripIndex}`} className="parlay-reel-cell">
-                          <ReelFace leg={spinLeg} spinning />
+                          <div className="parlay-reel-spin-lettering">
+                            <ReelFace leg={spinLeg} spinning />
+                          </div>
                         </div>
                       ))}
                     </div>

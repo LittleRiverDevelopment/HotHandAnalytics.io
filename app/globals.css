@@ -265,8 +265,45 @@ input[type="number"] {
 }
 
 .parlay-reel-cell {
+  position: relative;
   flex: 0 0 auto;
   height: 268px;
+  overflow: hidden;
+}
+
+.parlay-reel-spin-lettering {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.parlay-reel-spin-lettering .parlay-reel-face {
+  flex: 0 0 auto;
+  width: 240px;
+  height: 156px;
+  max-height: none;
+  padding: 8px 10px;
+  justify-content: center;
+  transform: rotate(-90deg);
+  transform-origin: center center;
+}
+
+.parlay-reel-spin-lettering .parlay-reel-selection {
+  font-size: 1.2rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.parlay-reel-spin-lettering .parlay-reel-matchup,
+.parlay-reel-spin-lettering .parlay-reel-market,
+.parlay-reel-spin-lettering .parlay-reel-time {
+  text-align: center;
+}
+
+.parlay-reel-spin-lettering .parlay-reel-price {
+  align-items: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -452,25 +489,27 @@ input[type="number"] {
 .parlay-lever-stem {
   position: absolute;
   left: 50%;
-  top: 20px;
+  top: 30px;
   bottom: -10px;
   width: 14px;
   transform: translateX(-50%);
   border-radius: 999px;
   background: linear-gradient(90deg, #5a4510, #f6e2a2 40%, #d4af37 60%, #5a4510);
   box-shadow: 0 0 12px rgba(212, 175, 55, 0.45);
+  z-index: 1;
 }
 
 .parlay-lever-knob {
   position: absolute;
   left: 50%;
-  top: 0;
+  top: -6px;
   width: 44px;
   height: 44px;
   transform: translateX(-50%);
   border-radius: 999px;
   background: radial-gradient(circle at 32% 28%, #ffb3b3, #e11d2e 46%, #8b1020);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), 0 0 0 3px #5a1018;
+  z-index: 2;
 }
 
 .parlay-cabinet-base {
@@ -546,6 +585,23 @@ input[type="number"] {
     height: 248px;
   }
 
+  .parlay-reel-spin-lettering .parlay-reel-face {
+    width: 220px;
+    height: 76px;
+    padding: 4px 6px;
+  }
+
+  .parlay-reel-spin-lettering .parlay-reel-selection {
+    font-size: 0.78rem;
+  }
+
+  .parlay-reel-spin-lettering .parlay-reel-matchup,
+  .parlay-reel-spin-lettering .parlay-reel-market,
+  .parlay-reel-spin-lettering .parlay-reel-time,
+  .parlay-reel-spin-lettering .parlay-reel-face > p.sm\:hidden {
+    display: none;
+  }
+
   .parlay-reel-face {
     padding-bottom: 8px;
   }
@@ -579,12 +635,13 @@ input[type="number"] {
   }
 
   .parlay-lever-knob {
+    top: -4px;
     width: 30px;
     height: 30px;
   }
 
   .parlay-lever-stem {
-    top: 14px;
+    top: 20px;
     bottom: -8px;
     width: 10px;
   }
