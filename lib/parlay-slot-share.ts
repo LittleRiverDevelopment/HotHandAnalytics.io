@@ -111,7 +111,7 @@ function drawInsignia(ctx: ShareDrawContext, image: CanvasImageSource | null | u
   ctx.restore()
 }
 
-/** 1200×675 X card. Circular Hot Hand insignia, site URL, plain-text book names, no sportsbook logos. */
+/** 1200×675 X card. Provided Hot Hand JPG insignia, site URL, plain-text book names, no sportsbook logos. */
 export function drawParlaySlotShare(
   ctx: ShareDrawContext,
   spec: ParlaySlotShareSpec,
@@ -183,11 +183,11 @@ export function drawParlaySlotShare(
   ctx.textAlign = 'left'
 }
 
-function loadInsignia(): Promise<HTMLImageElement | null> {
-  return new Promise(resolve => {
+function loadInsignia(): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
-    image.onerror = () => resolve(null)
+    image.onerror = () => reject(new Error('Could not load the Hot Hand insignia'))
     image.src = publicAsset(HOT_HAND_INSIGNIA_PATH)
   })
 }

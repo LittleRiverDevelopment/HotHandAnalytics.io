@@ -56,17 +56,17 @@ function ReelFace({ leg, spinning }: { leg: ParlayLeg | null; spinning: boolean 
 
   return (
     <div className={`h-full flex flex-col justify-center px-2 sm:px-3 py-2 ${spinning ? 'opacity-80' : ''}`}>
-      <p className="text-[11px] sm:text-sm font-bold text-amber-50 leading-tight line-clamp-2">{leg.selection}</p>
-      <p className="mt-1 text-[10px] sm:text-xs text-amber-100/70 leading-tight truncate">
+      <p className="text-[12px] sm:text-sm font-bold text-amber-50 leading-tight line-clamp-2">{leg.selection}</p>
+      <p className="mt-1 text-[10px] sm:text-xs text-amber-100/80 leading-snug line-clamp-3">
         {leg.awayTeam} @ {leg.homeTeam}
       </p>
-      <p className="hidden sm:block text-[11px] text-amber-100/45 truncate">
+      <p className="hidden sm:block text-[11px] text-amber-100/55 truncate">
         {leg.market} · {format(new Date(leg.commenceTime), 'MMM d, h:mm a')}
       </p>
-      <p className="sm:hidden text-[10px] text-amber-100/45 truncate">{leg.market}</p>
+      <p className="sm:hidden text-[10px] text-amber-100/55 truncate">{leg.market}</p>
       <div className="mt-1.5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-0.5">
-        <span className="text-[10px] sm:text-xs text-amber-100/80 leading-tight truncate">{leg.book}</span>
-        <span className="mono text-sm sm:text-lg font-semibold text-amber-300">{formatOdds(leg.odds)}</span>
+        <span className="text-[11px] sm:text-xs text-amber-100/85 leading-tight truncate">{leg.book}</span>
+        <span className="mono text-base sm:text-lg font-semibold text-amber-300">{formatOdds(leg.odds)}</span>
       </div>
     </div>
   )
@@ -222,93 +222,94 @@ export default function ParlaySlot({ sportKey, sportTitle, allSports, pricedAt }
         </div>
       )}
 
-      <div className={`parlay-cabinet ${locked ? 'opacity-60 pointer-events-none' : ''}`}>
-        <div className="parlay-cabinet-crown">
-          <img
-            src={insigniaSrc}
-            alt=""
-            width={72}
-            height={72}
-            className="h-14 w-14 sm:h-[72px] sm:w-[72px] rounded-full"
-            data-testid="parlay-slot-insignia"
-          />
-          <h3 className="parlay-cabinet-title">Parlay slot</h3>
-        </div>
-
-        <div className="flex items-stretch gap-1.5 sm:gap-3">
-          <div
-            className={`parlay-reel-bank grid gap-1.5 sm:gap-2 ${reelCount === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}
-            data-testid="parlay-slot-reels"
-          >
-            {shownFaces.map((leg, index) => (
-              <div
-                key={index}
-                className="parlay-reel-window"
-                data-testid={`parlay-slot-reel-${index}`}
-                data-spinning={spinning[index] ? 'true' : 'false'}
-                data-landed={ticket && !spinning[index] ? 'true' : 'false'}
-              >
-                <div className="absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-black/70 to-transparent z-10" />
-                <div className="absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-black/70 to-transparent z-10" />
-                <div className={spinning[index] ? 'h-full parlay-reel-spin' : 'h-full'}>
-                  <ReelFace leg={locked ? null : leg} spinning={!!spinning[index]} />
-                </div>
-              </div>
-            ))}
+      <div className={`parlay-machine ${locked ? 'opacity-60 pointer-events-none' : ''}`}>
+        <div className="parlay-cabinet">
+          <div className="parlay-marquee">
+            <img
+              src={insigniaSrc}
+              alt=""
+              width={72}
+              height={72}
+              className="parlay-marquee-mark"
+              data-testid="parlay-slot-insignia"
+            />
+            <h3 className="parlay-cabinet-title">Parlay slot</h3>
           </div>
 
-          <div className="flex flex-col items-center justify-center shrink-0 w-9 sm:w-12">
-            <button
-              type="button"
-              data-testid="parlay-slot-lever"
-              aria-label="Pull the parlay lever"
-              disabled={locked || busy}
-              onClick={onPull}
-              className="parlay-lever disabled:opacity-40"
+          <div className="parlay-cabinet-body">
+            <div
+              className={`parlay-reel-bank grid gap-1.5 sm:gap-2 ${reelCount === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}
+              data-testid="parlay-slot-reels"
             >
-              <span className="parlay-lever-stem" />
-              <span className="parlay-lever-pivot" />
-              <span
-                data-testid="parlay-slot-lever-knob"
-                className="parlay-lever-knob"
-                style={{
-                  top: leverDown ? '124px' : '4px',
-                  transform: `translateX(-50%) rotate(${leverDown ? 18 : 0}deg)`,
-                }}
-              />
-            </button>
+              {shownFaces.map((leg, index) => (
+                <div
+                  key={index}
+                  className="parlay-reel-window"
+                  data-testid={`parlay-slot-reel-${index}`}
+                  data-spinning={spinning[index] ? 'true' : 'false'}
+                  data-landed={ticket && !spinning[index] ? 'true' : 'false'}
+                >
+                  <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-black/75 to-transparent z-10" />
+                  <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/75 to-transparent z-10" />
+                  <div className={spinning[index] ? 'h-full parlay-reel-spin' : 'h-full'}>
+                    <ReelFace leg={locked ? null : leg} spinning={!!spinning[index]} />
+                  </div>
+                  <div className="parlay-reel-glass" />
+                </div>
+              ))}
+            </div>
+
+            <div className="parlay-cabinet-base" data-testid={ticket && !busy ? 'parlay-slot-ticket' : undefined}>
+              <p className="text-lg sm:text-2xl font-extrabold tracking-[0.14em] uppercase text-amber-200">
+                {baseLabel}
+              </p>
+              {ticket && !busy ? (
+                <>
+                  <p className="mono text-2xl font-bold text-amber-300 mt-1">{formatOdds(ticket.americanOdds)}</p>
+                  <p className="text-xs text-amber-100/70 mt-1">
+                    {ticket.book} · +{ticket.priceEdge.toFixed(1)}% price edge · {money(toWin)} to win on {money(PARLAY_SLOT_STAKE)}
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="parlay-slot-share"
+                    onClick={() => { void onShare() }}
+                    className="mt-3 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 text-sm rounded-lg border border-amber-500/50 bg-black/30 text-amber-100 hover:border-amber-300"
+                  >
+                    <Share2 className="w-4 h-4" />
+                    Share
+                  </button>
+                  {shareStatus && (
+                    <p role="status" className={`mt-1 text-xs ${shareStatus === 'Saved' ? 'text-green-300' : 'text-amber-300'}`}>
+                      {shareStatus}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="text-xs text-amber-100/55 mt-1">Same book, one game each, from the Line Shop cache.</p>
+              )}
+            </div>
+
+            <div className="parlay-coin-tray" aria-hidden="true" />
           </div>
         </div>
 
-        <div className="parlay-cabinet-base" data-testid={ticket && !busy ? 'parlay-slot-ticket' : undefined}>
-          <p className="text-lg sm:text-2xl font-extrabold tracking-[0.14em] uppercase text-amber-200">
-            {baseLabel}
-          </p>
-          {ticket && !busy ? (
-            <>
-              <p className="mono text-2xl font-bold text-amber-300 mt-1">{formatOdds(ticket.americanOdds)}</p>
-              <p className="text-xs text-amber-100/70 mt-1">
-                {ticket.book} · +{ticket.priceEdge.toFixed(1)}% price edge · {money(toWin)} to win on {money(PARLAY_SLOT_STAKE)}
-              </p>
-              <button
-                type="button"
-                data-testid="parlay-slot-share"
-                onClick={() => { void onShare() }}
-                className="mt-3 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 text-sm rounded-lg border border-amber-500/50 bg-black/30 text-amber-100 hover:border-amber-300"
-              >
-                <Share2 className="w-4 h-4" />
-                Share
-              </button>
-              {shareStatus && (
-                <p role="status" className={`mt-1 text-xs ${shareStatus === 'Saved' ? 'text-green-300' : 'text-amber-300'}`}>
-                  {shareStatus}
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="text-xs text-amber-100/55 mt-1">Same book, one game each, from the Line Shop cache.</p>
-          )}
-        </div>
+        <button
+          type="button"
+          data-testid="parlay-slot-lever"
+          aria-label="Pull the parlay lever"
+          disabled={locked || busy}
+          onClick={onPull}
+          className={`parlay-lever disabled:opacity-40 ${leverDown ? 'is-down' : ''}`}
+        >
+          <span className={`parlay-lever-arm ${leverDown ? 'is-down' : ''}`}>
+            <span
+              data-testid="parlay-slot-lever-knob"
+              className="parlay-lever-knob"
+            />
+            <span className="parlay-lever-stem" />
+          </span>
+          <span className="parlay-lever-pivot" />
+        </button>
       </div>
     </section>
   )

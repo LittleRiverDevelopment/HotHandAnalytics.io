@@ -141,7 +141,7 @@ test('the card uses the Hot Hand name, site URL, and plain-text book names', () 
   assert.equal(spec.legs.every(leg => leg.book === 'BetMGM'), true)
 })
 
-test('the card draws the circular Hot Hand insignia in the header and footer', () => {
+test('the card draws the provided Hot Hand JPG insignia in the header and footer', () => {
   const spec = buildParlaySlotShareSpec(ticket(), new Date('2026-12-27T20:00:00.000Z'))
   const { ctx } = recordingContext()
   const draws: Array<{ x: number; y: number; size: number }> = []
