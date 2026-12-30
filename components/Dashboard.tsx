@@ -1251,8 +1251,6 @@ export default function Dashboard() {
               <span>LineSnipe</span>
             </div>
             <div className="flex items-center gap-4">
-              <span>Powered by The Odds API</span>
-              <span>•</span>
               <span>Updated: {lastUpdated.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' })}</span>
             </div>
           </div>
